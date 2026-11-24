@@ -32,8 +32,6 @@ class DefaultFirebaseOptions {
           'DefaultFirebaseOptions have not been configured for macos - '
               'you can reconfigure this by running the FlutterFire CLI again.',
         );
-      case TargetPlatform.windows:
-        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -60,15 +58,6 @@ class DefaultFirebaseOptions {
     appId: '1:222421129856:android:7f5e81f240e9bd2de6a465',
     messagingSenderId: '222421129856',
     projectId: 'aero-bitorres',
-    storageBucket: 'aero-bitorres.firebasestorage.app',
-  );
-
-  static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyBN7HKH8sUJJtXCtZCqSoUnYLBdECL2uR8',
-    appId: '1:222421129856:web:3a82fbdfa54d8bfde6a465',
-    messagingSenderId: '222421129856',
-    projectId: 'aero-bitorres',
-    authDomain: 'aero-bitorres.firebaseapp.com',
     storageBucket: 'aero-bitorres.firebasestorage.app',
   );
 }

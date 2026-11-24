@@ -1,6 +1,6 @@
 # Aerolíneas 2Torres
 
-Aplicación multiplataforma (móvil, escritorio y web (pruebas rapidas)) para la gestión integral de una aerolínea. Permite administrar vuelos, reservaciones, pases de abordar con código QR, equipaje, pagos y nómina de personal.
+Aplicación móvil (Android) con soporte web para pruebas rápidas, enfocada en el cliente de una aerolínea. Permite consultar vuelos, gestionar reservaciones, generar pases de abordar con código QR y administrar equipaje y pagos.
 
 > **Estado:** En desarrollo (MVP)
 
@@ -29,7 +29,7 @@ Aplicación multiplataforma (móvil, escritorio y web (pruebas rapidas)) para la
 - **Registro de pagos** y seguimiento de transacciones.
 - **Nómina y turnos** del personal de la aerolínea.
 - **Gráficas y estadísticas** operativas con `fl_chart`.
-- **Interfaz adaptable** para dispositivos móviles y escritorio.
+- **Interfaz adaptada** para dispositivos móviles.
 
 ---
 
@@ -37,7 +37,7 @@ Aplicación multiplataforma (móvil, escritorio y web (pruebas rapidas)) para la
 
 | Tecnología | Uso |
 |------------|-----|
-| [Flutter](https://flutter.dev) | Framework multiplataforma (móvil, web, escritorio) |
+| [Flutter](https://flutter.dev) | Framework multiplataforma (móvil y web) |
 | [Firebase Auth](https://firebase.google.com/products/auth) | Autenticación de usuarios |
 | [Firebase Firestore](https://firebase.google.com/products/firestore) | Base de datos en la nube |
 | [Provider](https://pub.dev/packages/provider) | Manejo de estado |
@@ -116,7 +116,6 @@ lib/
 ├── screens/                  # Pantallas de la interfaz
 │   ├── auth/                 # Pantallas de autenticación (login)
 │   ├── cliente/              # Pantallas del cliente
-│   ├── desktop/              # Pantallas específicas de escritorio
 │   └── mobile/               # Pantallas específicas de móvil
 ├── services/                 # Lógica de negocio por dominio
 │   ├── aeronave_service.dart
@@ -155,9 +154,6 @@ flutter pub get
 # Ejecutar en el dispositivo disponible
 flutter run
 
-# Ejecutar en Windows (escritorio)
-flutter run -d windows
-
 # Ejecutar en un emulador/dispositivo específico
 flutter run -d <device_id>
 
@@ -179,7 +175,6 @@ flutter format .
 |------|----------|
 | `/` | Pantalla de inicio de sesión (`LoginScreen`) |
 | Home cliente | Panel principal del cliente con sus reservas y vuelos |
-| Administración | Gestión de vuelos, reservaciones, pagos, nómina, etc. |
 
 
 
