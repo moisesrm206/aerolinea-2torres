@@ -7,5 +7,9 @@ class LightColors {
   static const text = Color(0xFF173C31);
   static const muted = Color(0xFF587267);
   static const border = Color(0xFFC6D8D3);
+  static const borderStrong = Color(0xFF235A46);
   static const accent = Color(0xFFC8E8D5);
+  static const surfaceAlt = Color(0xFFF4FAF6);
+  static const navIndicator = Color(0xFFE3F2E8);
+  static const navBorder = Color(0xFFD4E5D9);
 }
