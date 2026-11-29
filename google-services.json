@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "222421129856",
+    "project_id": "aero-bitorres",
+    "storage_bucket": "aero-bitorres.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:222421129856:android:7f5e81f240e9bd2de6a465",
+        "android_client_info": {
+          "package_name": "com.example.aerolinea_2torres"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAS6z5NbMzlHpJ3ES6-cUf9S3ttGaDuxig"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
