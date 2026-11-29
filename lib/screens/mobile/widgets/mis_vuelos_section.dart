@@ -3,6 +3,7 @@ import 'package:aerolinea/styles/app_button_styles.dart';
 import 'package:aerolinea/styles/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'vuelo_card.dart';
 
 /// Sección de mis vuelos próximos del home del cliente.
@@ -19,10 +20,7 @@ class MisVuelosSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Mis vuelos próximos',
-              style: AppTextStyles.titleMedium,
-            ),
+            Text('Mis vuelos próximos', style: AppTextStyles.titleMedium),
             TextButton(
               onPressed: controller.verMisReservas,
               child: const Text('Ver todos'),

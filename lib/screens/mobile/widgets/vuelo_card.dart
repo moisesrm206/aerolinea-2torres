@@ -40,10 +40,7 @@ class VueloCard extends StatelessWidget {
               color: AppColors.primary.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
-              Icons.flight,
-              color: AppColors.primary,
-            ),
+            child: const Icon(Icons.flight, color: AppColors.primary),
           ),
           const SizedBox(width: 12),
           Expanded(

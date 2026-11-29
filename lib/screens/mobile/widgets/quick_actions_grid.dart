@@ -33,25 +33,14 @@ class QuickActionsGrid extends StatelessWidget {
         label: 'Pase de abordar',
         onTap: () => controller.verPaseAbordar(),
       ),
-      _Accion(
-        icon: Icons.luggage,
-        label: 'Equipaje',
-        onTap: () {},
-      ),
-      _Accion(
-        icon: Icons.person,
-        label: 'Perfil',
-        onTap: () {},
-      ),
+      _Accion(icon: Icons.luggage, label: 'Equipaje', onTap: () {}),
+      _Accion(icon: Icons.person, label: 'Perfil', onTap: () {}),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Acciones rápidas',
-          style: AppTextStyles.titleMedium,
-        ),
+        Text('Acciones rápidas', style: AppTextStyles.titleMedium),
         const SizedBox(height: 12),
         GridView.builder(
           shrinkWrap: true,
@@ -77,11 +66,7 @@ class _Accion {
   final String label;
   final VoidCallback onTap;
 
-  _Accion({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
+  _Accion({required this.icon, required this.label, required this.onTap});
 }
 
 class _AccionCard extends StatelessWidget {
@@ -111,11 +96,7 @@ class _AccionCard extends StatelessWidget {
                 color: AppColors.primary.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                accion.icon,
-                color: AppColors.primary,
-                size: 24,
-              ),
+              child: Icon(accion.icon, color: AppColors.primary, size: 24),
             ),
             const SizedBox(height: 8),
             Text(

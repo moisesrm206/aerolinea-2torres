@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../styles/light/light_colors.dart';
+import '../../widgets/figma_asset.dart';
 import 'seat_selection_screen.dart';
 import 'widgets/flight_flow_widgets.dart';
 import 'widgets/mobile_scaffold.dart';
@@ -11,131 +12,185 @@ class FlightDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MobileScaffold(
+    return FlowScaffold(
       title: 'Tu vuelo, en detalle',
       subtitle: 'Revisa tu viaje antes de continuar',
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        children: [
-          const StepIndicator(active: 0),
-          const SizedBox(height: 12),
-          const BorderCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'MIÉ. 18 NOV 2026',
-                  style: TextStyle(
-                    color: LightColors.muted,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '10:30',
-                            style: TextStyle(
-                              color: LightColors.text,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            'MEX',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ],
+      onBack: () => Navigator.pop(context),
+      children: [
+        const BookingProgress(active: 0),
+        const SizedBox(height: 20),
+        const FlightSummaryCard(),
+        const SizedBox(height: 20),
+        BorderCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Turista Flex',
+                      style: TextStyle(
+                        color: LightColors.text,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        height: 1.28,
                       ),
                     ),
-                    Icon(Icons.flight, color: LightColors.primary),
-                    SizedBox(width: 20),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '13:45',
-                            style: TextStyle(
-                              color: LightColors.text,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            'CUN',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ],
+                  ),
+                  Text(
+                    'Ver condiciones',
+                    style: TextStyle(
+                      color: LightColors.primary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      height: 1.28,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const _BenefitRow(
+                icon: 'baggage_claim',
+                label: '1 maleta de cabina de 10 kg',
+              ),
+              const SizedBox(height: 16),
+              const _BenefitRow(
+                icon: 'luggage',
+                label: '1 maleta documentada de 23 kg',
+              ),
+              const SizedBox(height: 16),
+              const _BenefitRow(
+                icon: 'refresh_cw',
+                label: 'Cambios sin cargo; aplica diferencia',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        const BorderCard(
+          padding: EdgeInsets.all(20),
+          child: Row(
+            children: [
+              FigmaAsset('user_round', size: 22),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Valeria Morales',
+                      style: TextStyle(
+                        color: LightColors.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        height: 1.28,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Adulto · Datos verificados',
+                      style: TextStyle(
+                        color: LightColors.muted,
+                        fontSize: 12,
+                        height: 1.28,
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          const BorderCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Turista Flex',
-                  style: TextStyle(
-                    color: LightColors.text,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 10),
-                Text('1 maleta de cabina de 10 kg'),
-                SizedBox(height: 8),
-                Text('1 maleta documentada de 23 kg'),
-                SizedBox(height: 8),
-                Text('Cambios sin cargo, aplica diferencia'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          const BorderCard(
-            child: Column(
-              children: [
-                PriceRow('Tarifa base', '\$2,150'),
-                PriceRow('TUA e impuestos', '\$700'),
-                PriceRow('Asiento estándar', 'Incluido'),
-                Divider(),
-                PriceRow('Total · MXN', '\$2,850', bold: true),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SeatSelectionScreen()),
-            ),
-            style: FilledButton.styleFrom(
-              backgroundColor: LightColors.accent,
-              foregroundColor: LightColors.text,
-              minimumSize: const Size.fromHeight(54),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
               ),
-            ),
-            child: const Text(
-              'Elegir mi asiento',
-              style: TextStyle(fontWeight: FontWeight.w700),
+              Text(
+                'Editar',
+                style: TextStyle(
+                  color: LightColors.primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  height: 1.28,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        BorderCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Resumen de precio',
+                style: TextStyle(
+                  color: LightColors.text,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  height: 1.28,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const PriceRow('Tarifa base', '\$2,150'),
+              const SizedBox(height: 16),
+              const PriceRow('TUA e impuestos', '\$700'),
+              const SizedBox(height: 16),
+              const PriceRow('Asiento estándar', 'Incluido'),
+              const SizedBox(height: 16),
+              const Divider(height: 1, color: LightColors.navBorder),
+              const SizedBox(height: 16),
+              const PriceRow(
+                'Total · MXN',
+                '\$2,850',
+                labelSize: 14,
+                valueSize: 18,
+                bold: true,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        PrimaryActionButton(
+          label: 'Elegir mi asiento',
+          icon: 'arrow_right',
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SeatSelectionScreen()),
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'El precio incluye todos los impuestos. Sin cargos ocultos.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: LightColors.muted,
+            fontSize: 11,
+            height: 1.28,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BenefitRow extends StatelessWidget {
+  const _BenefitRow({required this.icon, required this.label});
+
+  final String icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        FigmaAsset(icon, size: 18),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: LightColors.text,
+              fontSize: 13,
+              height: 1.28,
             ),
           ),
-        ],
-      ),
-      selectedIndex: 1,
-      onBack: () => Navigator.pop(context),
+        ),
+      ],
     );
   }
 }

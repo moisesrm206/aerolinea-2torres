@@ -1,5 +1,6 @@
 import 'package:aerolinea/controllers/home_cliente_controller.dart';
 import 'package:aerolinea/screens/mobile/flight_results_screen.dart';
+import 'package:aerolinea/screens/mobile/widgets/app_bottom_navigation.dart';
 import 'package:aerolinea/styles/light/light_colors.dart';
 import 'package:aerolinea/widgets/figma_asset.dart';
 import 'package:flutter/material.dart';
@@ -247,8 +248,13 @@ class _HomeClienteViewState extends State<_HomeClienteView> {
           ),
         ),
       ),
-      bottomNavigationBar: _HomeBottomNavigation(
-        onDestinoTap: (destino) => _mostrarSnack('$destino: próximamente.'),
+      bottomNavigationBar: AppBottomNavigation(
+        selectedIndex: 0,
+        onSelect: (index) {
+          if (index == 0) return;
+          const labels = ['Inicio', 'Mis vuelos', 'Actividad', 'Perfil'];
+          _mostrarSnack('${labels[index]}: próximamente.');
+        },
       ),
     );
   }
@@ -768,122 +774,6 @@ class _ServiceBenefit extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _HomeBottomNavigation extends StatelessWidget {
-  const _HomeBottomNavigation({required this.onDestinoTap});
-
-  final ValueChanged<String> onDestinoTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        height: 80,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: LightColors.navBorder)),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // En el frame cada destino mide 83 px y los espacios restantes se
-            // reparten con space-between. En pantallas angostas se reduce el
-            // ancho para evitar desbordes.
-            final itemWidth = (constraints.maxWidth / 4)
-                .clamp(0.0, 83.0)
-                .toDouble();
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                SizedBox(
-                  width: itemWidth,
-                  child: const _HomeNavigationItem(
-                    icon: 'home',
-                    label: 'Inicio',
-                    selected: true,
-                  ),
-                ),
-                SizedBox(
-                  width: itemWidth,
-                  child: _HomeNavigationItem(
-                    icon: 'tickets_plane',
-                    label: 'Mis vuelos',
-                    onTap: () => onDestinoTap('Mis vuelos'),
-                  ),
-                ),
-                SizedBox(
-                  width: itemWidth,
-                  child: _HomeNavigationItem(
-                    icon: 'chart',
-                    label: 'Actividad',
-                    onTap: () => onDestinoTap('Actividad'),
-                  ),
-                ),
-                SizedBox(
-                  width: itemWidth,
-                  child: _HomeNavigationItem(
-                    icon: 'user_round_nav',
-                    label: 'Perfil',
-                    onTap: () => onDestinoTap('Perfil'),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _HomeNavigationItem extends StatelessWidget {
-  const _HomeNavigationItem({
-    required this.icon,
-    required this.label,
-    this.selected = false,
-    this.onTap,
-  });
-
-  final String icon;
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 60,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? LightColors.navIndicator : Colors.white,
-              borderRadius: BorderRadius.circular(100),
-            ),
-            child: FigmaAsset(icon, size: 21),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              color: selected ? LightColors.primary : LightColors.muted,
-              fontSize: 11,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-              height: 1.28,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

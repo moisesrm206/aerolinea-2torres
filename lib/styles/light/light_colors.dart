@@ -12,4 +12,7 @@ class LightColors {
   static const surfaceAlt = Color(0xFFF4FAF6);
   static const navIndicator = Color(0xFFE3F2E8);
   static const navBorder = Color(0xFFD4E5D9);
+  static const navSurface = Color(0xFFFFFFFF);
+  static const seatOccupied = Color(0xFFDFE8E1);
+  static const seatAvailableBorder = Color(0xFFA4CFB5);
 }
