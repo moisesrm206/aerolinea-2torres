@@ -25,7 +25,8 @@ class PaseAbordar {
       estadoCheckin: map['estado_checkin'] ?? '',
       fechaEmision: map['fecha_emision'] is DateTime
           ? map['fecha_emision']
-          : (map['fecha_emision'] as dynamic).toDate(),
+          : DateTime.tryParse(map['fecha_emision']?.toString() ?? '') ??
+              DateTime.now(),
     );
   }
 

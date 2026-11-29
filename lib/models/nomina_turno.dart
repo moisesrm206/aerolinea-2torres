@@ -26,7 +26,7 @@ class NominaTurno {
       idEmpleado: map['id_empleado'] ?? '',
       fecha: map['fecha'] is DateTime
           ? map['fecha']
-          : (map['fecha'] as dynamic).toDate(),
+          : DateTime.tryParse(map['fecha']?.toString() ?? '') ?? DateTime.now(),
       horaEntrada: map['hora_entrada'] ?? '',
       horaSalida: map['hora_salida'] ?? '',
       horasTrabajadas: (map['horas_trabajadas'] ?? 0).toDouble(),

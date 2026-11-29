@@ -9,7 +9,7 @@ class Reservacion {
   final String zonaAsiento;
   final String tarifaSeleccionada;
   final double totalPagado;
-  final String metodo;
+  final String metodoPago;
   final DateTime fechaReserva;
   final bool correoEnviado;
   final Map<String, dynamic> cancelacion;
@@ -24,7 +24,7 @@ class Reservacion {
     required this.zonaAsiento,
     required this.tarifaSeleccionada,
     required this.totalPagado,
-    required this.metodo,
+    required this.metodoPago,
     required this.fechaReserva,
     required this.correoEnviado,
     required this.cancelacion,
@@ -41,10 +41,11 @@ class Reservacion {
       zonaAsiento: map['zona_asiento'] ?? '',
       tarifaSeleccionada: map['tarifa_seleccionada'] ?? '',
       totalPagado: (map['total_pagado'] ?? 0).toDouble(),
-      metodo: map['metodo'] ?? '',
+      metodoPago: map['metodo'] ?? '',
       fechaReserva: map['fecha_reserva'] is DateTime
           ? map['fecha_reserva']
-          : (map['fecha_reserva'] as dynamic).toDate(),
+          : DateTime.tryParse(map['fecha_reserva']?.toString() ?? '') ??
+              DateTime.now(),
       correoEnviado: map['correo_enviado'] ?? false,
       cancelacion: Map<String, dynamic>.from(
           map['cancelacion'] ?? {}),
@@ -62,7 +63,7 @@ class Reservacion {
       'zona_asiento': zonaAsiento,
       'tarifa_seleccionada': tarifaSeleccionada,
       'total_pagado': totalPagado,
-      'metodo': metodo,
+      'metodo': metodoPago,
       'fecha_reserva': fechaReserva,
       'correo_enviado': correoEnviado,
       'cancelacion': cancelacion,

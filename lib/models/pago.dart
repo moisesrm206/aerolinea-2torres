@@ -37,7 +37,8 @@ class Pago {
       estado: map['estado'] ?? '',
       fechaPago: map['fecha_pago'] is DateTime
           ? map['fecha_pago']
-          : (map['fecha_pago'] as dynamic).toDate(),
+          : DateTime.tryParse(map['fecha_pago']?.toString() ?? '') ??
+              DateTime.now(),
     );
   }
 

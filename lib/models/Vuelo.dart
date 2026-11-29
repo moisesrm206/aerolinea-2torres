@@ -15,7 +15,7 @@ class Vuelo {
 
   final String puerta;
   final String horaEmbarque;
-  final String climaPuerta;
+  final String cierrePuerta;
   final String estado;
 
   final Map<String, dynamic> tarifas;
@@ -34,7 +34,7 @@ class Vuelo {
     required this.distanciaKm,
     required this.puerta,
     required this.horaEmbarque,
-    required this.climaPuerta,
+    required this.cierrePuerta,
     required this.estado,
     required this.tarifas,
     required this.tripulacionIds,
@@ -54,7 +54,7 @@ class Vuelo {
       distanciaKm: (map['distancia_km'] ?? 0).toDouble(),
       puerta: map['puerta'] ?? '',
       horaEmbarque: map['hora_embarque'] ?? '',
-      climaPuerta: map['clima_puerta'] ?? '',
+      cierrePuerta: map['cierre_puerta'] ?? '',
       estado: map['estado'] ?? '',
       tarifas: Map<String, dynamic>.from(map['tarifas'] ?? {}),
       tripulacionIds: List<String>.from(map['tripulacion_ids'] ?? []),
@@ -83,7 +83,7 @@ class Vuelo {
       'distancia_km': distanciaKm,
       'puerta': puerta,
       'hora_embarque': horaEmbarque,
-      'clima_puerta': climaPuerta,
+      'cierre_puerta': cierrePuerta,
       'estado': estado,
       'tarifas': tarifas,
       'tripulacion_ids': tripulacionIds,
