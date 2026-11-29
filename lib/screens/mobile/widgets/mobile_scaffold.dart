@@ -180,7 +180,7 @@ class BookingProgress extends StatelessWidget {
                   height: 3,
                   decoration: BoxDecoration(
                     color: index <= active
-                        ? LightColors.primary
+                        ? LightColors.accent
                         : LightColors.navBorder,
                     borderRadius: BorderRadius.circular(3),
                   ),

@@ -52,9 +52,16 @@ class ReservationConfirmedScreen extends StatelessWidget {
                 height: 68,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: LightColors.primary),
+                  color: LightColors.navIndicator,
+                  border: Border.all(color: LightColors.borderStrong),
                 ),
-                child: const Center(child: FigmaAsset('check', size: 34)),
+                child: const Center(
+                  child: FigmaAsset(
+                    'check',
+                    size: 34,
+                    color: LightColors.primary,
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
               const Text(
@@ -74,7 +81,7 @@ class ReservationConfirmedScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: LightColors.muted,
-                  fontSize: 12,
+                  fontSize: 14,
                   height: 1.28,
                 ),
               ),

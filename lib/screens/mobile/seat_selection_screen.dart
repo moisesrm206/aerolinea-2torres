@@ -233,7 +233,7 @@ class _SeatLegend extends StatelessWidget {
           child: _LegendItem(
             label: 'Tu selección',
             color: LightColors.accent,
-            border: LightColors.borderStrong,
+            border: LightColors.primary,
           ),
         ),
       ],
@@ -354,7 +354,11 @@ class _Cabin extends StatelessWidget {
                 height: 20,
                 child: Row(
                   children: [
-                    const FigmaAsset('log_out', size: 16),
+                    const FigmaAsset(
+                      'log_out',
+                      size: 16,
+                      color: LightColors.borderStrong,
+                    ),
                     const Spacer(),
                     const Text(
                       'Salida de emergencia',
@@ -367,7 +371,11 @@ class _Cabin extends StatelessWidget {
                     const Spacer(),
                     Transform.flip(
                       flipX: true,
-                      child: const FigmaAsset('log_out', size: 16),
+                      child: const FigmaAsset(
+                        'log_out',
+                        size: 16,
+                        color: LightColors.borderStrong,
+                      ),
                     ),
                   ],
                 ),
@@ -510,10 +518,7 @@ class _SeatTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: background,
           borderRadius: BorderRadius.circular(7),
-          border: Border.all(
-            color: LightColors.borderStrong,
-            width: selected ? 1.5 : 1,
-          ),
+          border: Border.all(color: LightColors.borderStrong),
         ),
         child: selected
             ? const FigmaAsset('check', size: 18)
