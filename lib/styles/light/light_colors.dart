@@ -15,4 +15,8 @@ class LightColors {
   static const navSurface = Color(0xFFFFFFFF);
   static const seatOccupied = Color(0xFFDFE8E1);
   static const seatAvailableBorder = Color(0xFFA4CFB5);
+  static const warningBackground = Color(0xFFFFF2D6);
+  static const warningText = Color(0xFF7F5200);
+  static const dangerBackground = Color(0xFFFCE9EA);
+  static const dangerText = Color(0xFFA3373D);
 }

@@ -1,5 +1,8 @@
 import 'package:aerolinea/controllers/home_cliente_controller.dart';
+import 'package:aerolinea/screens/mobile/estadisticas_personales_screen.dart';
 import 'package:aerolinea/screens/mobile/flight_results_screen.dart';
+import 'package:aerolinea/screens/mobile/mi_perfil_screen.dart';
+import 'package:aerolinea/screens/mobile/mis_vuelos_screen.dart';
 import 'package:aerolinea/screens/mobile/widgets/app_bottom_navigation.dart';
 import 'package:aerolinea/styles/light/light_colors.dart';
 import 'package:aerolinea/widgets/figma_asset.dart';
@@ -252,8 +255,22 @@ class _HomeClienteViewState extends State<_HomeClienteView> {
         selectedIndex: 0,
         onSelect: (index) {
           if (index == 0) return;
-          const labels = ['Inicio', 'Mis vuelos', 'Actividad', 'Perfil'];
-          _mostrarSnack('${labels[index]}: próximamente.');
+          if (index == 1) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MisVuelosScreen()),
+            );
+          } else if (index == 2) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const EstadisticasPersonalesScreen()),
+            );
+          } else if (index == 3) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MiPerfilScreen()),
+            );
+          }
         },
       ),
     );

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../styles/light/light_colors.dart';
 import '../../widgets/figma_asset.dart';
-import 'reservation_confirmed_screen.dart';
+import 'payment_screen.dart';
 import 'widgets/flight_flow_widgets.dart';
 import 'widgets/mobile_scaffold.dart';
 
@@ -128,7 +128,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
           onPressed: () => Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const ReservationConfirmedScreen(),
+              builder: (_) => PaymentScreen(seat: _selectedSeat),
             ),
           ),
         ),
