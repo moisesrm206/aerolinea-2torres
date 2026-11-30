@@ -27,6 +27,7 @@ class PaseDeAbordarScreen extends StatelessWidget {
     this.group = '3',
     this.boardingTime = '09:50',
     this.gateCloseTime = '10:10',
+    this.codigoQr = '',
   });
 
   final String passenger;
@@ -46,6 +47,14 @@ class PaseDeAbordarScreen extends StatelessWidget {
   final String group;
   final String boardingTime;
   final String gateCloseTime;
+
+  /// Contenido real del QR emitido en el check-in. Si está vacío, se
+  /// reconstruye con los datos del vuelo (modo demostración).
+  final String codigoQr;
+
+  String get _qrData => codigoQr.isNotEmpty
+      ? codigoQr
+      : 'AERA:$bookingCode:$flightNumber:$originCode-$destinationCode:$seat';
 
   @override
   Widget build(BuildContext context) {
@@ -359,7 +368,7 @@ class PaseDeAbordarScreen extends StatelessWidget {
                   children: [
                     Center(
                       child: QrImageView(
-                        data: 'AERA:$bookingCode:$flightNumber:$originCode-$destinationCode:$seat',
+                        data: _qrData,
                         version: QrVersions.auto,
                         size: 180,
                         eyeStyle: const QrEyeStyle(

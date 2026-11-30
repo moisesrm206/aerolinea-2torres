@@ -8,6 +8,21 @@ abstract class IReservacionDao {
     List<String> asientos,
   );
   Future<void> rechazarYLiberarAsientos(String id);
+  Future<void> marcarCheckIn({required String id, required String idPase});
+  Future<void> cancelar({
+    required String id,
+    required String motivo,
+    required double importePagado,
+    required double penalizacion,
+    required double montoReembolso,
+    required String metodoReembolso,
+    required String comprobante,
+  });
+  Future<void> guardarFactura({
+    required String id,
+    required Map<String, dynamic> factura,
+  });
+  Future<Map<String, dynamic>?> obtenerFactura(String id);
   Future<void> cambiarAsiento({
     required String id,
     required String usuarioId,

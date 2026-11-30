@@ -54,4 +54,18 @@ class PaseAbordarDaoImpl implements IPaseAbordarDao {
         .map((doc) => PaseAbordar.fromMap(doc.data()))
         .toList();
   }
+
+  @override
+  Future<PaseAbordar?> obtenerPorReservacion(String idReservacion) async {
+    if (idReservacion.isEmpty) return null;
+    final snapshot = await _coleccion
+        .where('id_reservacion', isEqualTo: idReservacion)
+        .limit(1)
+        .get();
+    if (snapshot.docs.isEmpty) return null;
+    return PaseAbordar.fromMap(snapshot.docs.first.data());
+  }
+
+  @override
+  String generarId() => _coleccion.doc().id;
 }

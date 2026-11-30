@@ -9,4 +9,10 @@ abstract class IPaseAbordarDao {
   Future<List<PaseAbordar>> obtenerTodos();
   Stream<List<PaseAbordar>> obtenerTodosStream();
   Future<List<PaseAbordar>> obtenerPorCampo(String campo, dynamic valor);
+
+  /// Devuelve el pase asociado a una reservación, o `null` si aún no existe.
+  Future<PaseAbordar?> obtenerPorReservacion(String idReservacion);
+
+  /// Genera un identificador único para un pase nuevo.
+  String generarId();
 }

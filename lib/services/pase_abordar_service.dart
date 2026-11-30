@@ -38,4 +38,42 @@ class PaseAbordarService {
       String campo, dynamic valor) async {
     return await dao.obtenerPorCampo(campo, valor);
   }
+
+  /// Devuelve el pase de abordar de una reservación, si ya se generó.
+  Future<PaseAbordar?> obtenerPorReservacion(String idReservacion) {
+    return dao.obtenerPorReservacion(idReservacion);
+  }
+
+  /// Crea (o devuelve, si ya existe) el pase de abordar de una reservación.
+  ///
+  /// Es idempotente: si la reservación ya tiene un pase, no genera otro.
+  Future<PaseAbordar> crearParaReservacion({
+    required String idReservacion,
+    required String grupoAbordaje,
+    required String codigoReserva,
+    required String asiento,
+  }) async {
+    if (idReservacion.isEmpty) {
+      throw ArgumentError('La reservación es obligatoria para el check-in.');
+    }
+
+    final existente = await dao.obtenerPorReservacion(idReservacion);
+    if (existente != null) return existente;
+
+    final idPase = dao.generarId();
+    final codigoReservaFinal = codigoReserva.isEmpty
+        ? idReservacion.substring(0, 8).toUpperCase()
+        : codigoReserva;
+    final asientoFinal = asiento.trim().toUpperCase();
+    final pase = PaseAbordar(
+      idPase: idPase,
+      idReservacion: idReservacion,
+      grupoAbordaje: grupoAbordaje,
+      codigoQr: 'AERA:$codigoReservaFinal:$idReservacion:$asientoFinal:$idPase',
+      estadoCheckin: 'confirmado',
+      fechaEmision: DateTime.now(),
+    );
+    await dao.insertar(pase);
+    return pase;
+  }
 }

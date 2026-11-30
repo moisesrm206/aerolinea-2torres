@@ -107,24 +107,7 @@ class ReservacionDaoImpl implements IReservacionDao {
         throw StateError('No se encontró el vuelo de la reservación.');
       }
 
-      final asientosReservados = <String>{};
-      final rawPasajeros = reserva['pasajeros'];
-      if (rawPasajeros is List) {
-        for (final rawPasajero in rawPasajeros) {
-          if (rawPasajero is Map && rawPasajero['asiento'] is String) {
-            final asiento = (rawPasajero['asiento'] as String)
-                .trim()
-                .toUpperCase();
-            if (asiento.isNotEmpty) asientosReservados.add(asiento);
-          }
-        }
-      }
-      if (asientosReservados.isEmpty) {
-        final asiento = reserva['asiento']?.toString().trim().toUpperCase();
-        if (asiento != null && asiento.isNotEmpty) {
-          asientosReservados.add(asiento);
-        }
-      }
+      final asientosReservados = _asientosReservados(reserva);
 
       final ocupados =
           (vueloSnapshot.data()?['asientos_ocupados'] as List? ?? [])
@@ -135,6 +118,177 @@ class ReservacionDaoImpl implements IReservacionDao {
       transaction.update(vueloRef, {'asientos_ocupados': ocupados});
       transaction.update(reservaRef, {'estado': 'rechazada'});
     });
+  }
+
+  @override
+  Future<void> marcarCheckIn({
+    required String id,
+    required String idPase,
+  }) async {
+    final firestore = FirebaseFirestore.instance;
+    final reservaRef = _coleccion.doc(id);
+
+    await firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(reservaRef);
+      if (!snapshot.exists) {
+        throw StateError('No se encontró la reservación del check-in.');
+      }
+      final estado = snapshot.data()?['estado']?.toString().toLowerCase() ?? '';
+      if (estado.contains('cancel') || estado == 'rechazada') {
+        throw StateError(
+          'No se puede hacer check-in de una reservación cancelada.',
+        );
+      }
+
+      transaction.update(reservaRef, {
+        'check_in': {
+          'realizado': true,
+          'id_pase': idPase,
+          'fecha': FieldValue.serverTimestamp(),
+        },
+      });
+    });
+  }
+
+  @override
+  Future<void> cancelar({
+    required String id,
+    required String motivo,
+    required double importePagado,
+    required double penalizacion,
+    required double montoReembolso,
+    required String metodoReembolso,
+    required String comprobante,
+  }) async {
+    final firestore = FirebaseFirestore.instance;
+    final reservaRef = _coleccion.doc(id);
+
+    await firestore.runTransaction((transaction) async {
+      final reservaSnapshot = await transaction.get(reservaRef);
+      if (!reservaSnapshot.exists) {
+        throw StateError('No se encontró la reservación a cancelar.');
+      }
+      final reserva = reservaSnapshot.data()!;
+      final estado = reserva['estado']?.toString().toLowerCase() ?? '';
+      if (estado.contains('cancel')) {
+        throw StateError('La reservación ya está cancelada.');
+      }
+
+      final vueloId = reserva['id_vuelo']?.toString() ?? '';
+      if (vueloId.isEmpty) {
+        throw StateError('La reservación no tiene un vuelo asociado.');
+      }
+      final vueloRef = firestore.collection('VUELOS').doc(vueloId);
+      final vueloSnapshot = await transaction.get(vueloRef);
+      if (!vueloSnapshot.exists) {
+        throw StateError('No se encontró el vuelo de la reservación.');
+      }
+      final salida = _fechaVuelo(vueloSnapshot.data()?['fecha_salida']);
+      if (salida != null && salida.isBefore(DateTime.now())) {
+        throw StateError('No se puede cancelar un vuelo que ya salió.');
+      }
+
+      final asientosReservados = _asientosReservados(reserva);
+      final ocupados =
+          (vueloSnapshot.data()?['asientos_ocupados'] as List? ?? [])
+              .map((seat) => seat.toString().trim().toUpperCase())
+              .where((seat) => seat.isNotEmpty)
+              .where((seat) => !asientosReservados.contains(seat))
+              .toList(growable: false);
+      transaction.update(vueloRef, {'asientos_ocupados': ocupados});
+
+      // Invalida el pase de abordar si ya se había hecho check-in.
+      final checkIn = reserva['check_in'];
+      if (checkIn is Map && checkIn['id_pase'] != null) {
+        final idPase = checkIn['id_pase'].toString();
+        if (idPase.isNotEmpty) {
+          transaction.delete(firestore.collection('PASES_ABORDAR').doc(idPase));
+        }
+      }
+
+      transaction.update(reservaRef, {
+        'estado': 'cancelada',
+        'check_in': FieldValue.delete(),
+        'cancelacion': {
+          'fecha': FieldValue.serverTimestamp(),
+          'motivo': motivo,
+          'importe_pagado': importePagado,
+          'penalizacion': penalizacion,
+          'monto_reembolso': montoReembolso,
+          'metodo_reembolso': metodoReembolso,
+          'comprobante': comprobante,
+          'estado': 'procesada',
+        },
+      });
+    });
+  }
+
+  @override
+  Future<void> guardarFactura({
+    required String id,
+    required Map<String, dynamic> factura,
+  }) async {
+    final firestore = FirebaseFirestore.instance;
+    final reservaRef = _coleccion.doc(id);
+
+    await firestore.runTransaction((transaction) async {
+      final reservaSnapshot = await transaction.get(reservaRef);
+      if (!reservaSnapshot.exists) {
+        throw StateError('No se encontró la reservación para facturar.');
+      }
+      final estado = reservaSnapshot.data()?['estado']?.toString() ?? '';
+      if (!estado.contains('confirm')) {
+        throw StateError('Solo se puede facturar una reservación confirmada.');
+      }
+
+      transaction.update(reservaRef, {'factura': factura});
+    });
+  }
+
+  @override
+  Future<Map<String, dynamic>?> obtenerFactura(String id) async {
+    final firestore = FirebaseFirestore.instance;
+    final reservaSnapshot = await firestore
+        .collection('RESERVACIONES')
+        .doc(id)
+        .get();
+    if (!reservaSnapshot.exists) return null;
+    final data = reservaSnapshot.data();
+    if (data == null) return null;
+    final factura = data['factura'];
+    if (factura is Map && factura.isNotEmpty) {
+      return Map<String, dynamic>.from(factura);
+    }
+    return null;
+  }
+
+  /// Asientos que ocupa una reservación (pasajeros o asiento principal).
+  Set<String> _asientosReservados(Map<String, dynamic> reserva) {
+    final asientos = <String>{};
+    final rawPasajeros = reserva['pasajeros'];
+    if (rawPasajeros is List) {
+      for (final rawPasajero in rawPasajeros) {
+        if (rawPasajero is Map && rawPasajero['asiento'] is String) {
+          final asiento = (rawPasajero['asiento'] as String)
+              .trim()
+              .toUpperCase();
+          if (asiento.isNotEmpty) asientos.add(asiento);
+        }
+      }
+    }
+    if (asientos.isEmpty) {
+      final asiento = reserva['asiento']?.toString().trim().toUpperCase();
+      if (asiento != null && asiento.isNotEmpty) asientos.add(asiento);
+    }
+    return asientos;
+  }
+
+  /// Convierte el valor de `fecha_salida` en un [DateTime].
+  DateTime? _fechaVuelo(dynamic valor) {
+    if (valor is Timestamp) return valor.toDate();
+    if (valor is DateTime) return valor;
+    if (valor is String) return DateTime.tryParse(valor);
+    return null;
   }
 
   @override
@@ -179,7 +333,9 @@ class ReservacionDaoImpl implements IReservacionDao {
         vueloSnapshot.data()!,
       );
       if (!_asientosDentroCapacidad([nuevoAsiento], capacidad)) {
-        throw StateError('El asiento seleccionado supera la capacidad del avión.');
+        throw StateError(
+          'El asiento seleccionado supera la capacidad del avión.',
+        );
       }
 
       final asientosActuales = <String>{};

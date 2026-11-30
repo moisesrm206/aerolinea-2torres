@@ -14,14 +14,21 @@ class ReservacionResumenService {
 
     var base = _numero(m, ['tarifa_base']);
     final impuestos = _numero(m, ['impuestos']);
-    var total = _numero(m, ['total_pagado', 'total']);
+    // total_reserva tiene el importe real antes de pagar; total_pagado es 0
+    // hasta que se confirma el pago, por eso se consulta primero.
+    var total = _numero(m, ['total_reserva', 'total_pagado', 'total']);
     if (total == 0 && base > 0) total = base + impuestos;
     if (base == 0 && total > 0) base = total - impuestos;
 
     return ReservacionResumen(
       id: doc.id,
-      codigo: _texto(m, ['codigo_reserva'],
-          doc.id.substring(0, doc.id.length < 8 ? doc.id.length : 8).toUpperCase()),
+      codigo: _texto(
+        m,
+        ['codigo_reserva'],
+        doc.id
+            .substring(0, doc.id.length < 8 ? doc.id.length : 8)
+            .toUpperCase(),
+      ),
       pasajero: _texto(m, ['pasajero_nombre'], 'Pasajero'),
       vueloNumero: _texto(m, ['vuelo_numero']),
       ruta: _texto(m, ['ruta']),
@@ -35,7 +42,11 @@ class ReservacionResumenService {
   }
 }
 
-String _texto(Map<String, dynamic> m, List<String> claves, [String defecto = '']) {
+String _texto(
+  Map<String, dynamic> m,
+  List<String> claves, [
+  String defecto = '',
+]) {
   for (final c in claves) {
     final v = m[c];
     if (v != null && v.toString().trim().isNotEmpty) return v.toString().trim();
@@ -64,8 +75,18 @@ String _fechaTexto(dynamic v) {
   }
   if (d == null) return v?.toString() ?? '';
   const meses = [
-    'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-    'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sep',
+    'oct',
+    'nov',
+    'dic',
   ];
   return '${d.day} ${meses[d.month - 1]} ${d.year}';
 }

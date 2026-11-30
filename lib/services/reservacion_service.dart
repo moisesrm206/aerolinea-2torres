@@ -26,6 +26,41 @@ class ReservacionService {
     return dao.rechazarYLiberarAsientos(id);
   }
 
+  Future<void> marcarCheckIn({required String id, required String idPase}) {
+    return dao.marcarCheckIn(id: id, idPase: idPase);
+  }
+
+  Future<void> cancelarReservacion({
+    required String id,
+    required String motivo,
+    required double importePagado,
+    required double penalizacion,
+    required double montoReembolso,
+    required String metodoReembolso,
+    required String comprobante,
+  }) {
+    return dao.cancelar(
+      id: id,
+      motivo: motivo,
+      importePagado: importePagado,
+      penalizacion: penalizacion,
+      montoReembolso: montoReembolso,
+      metodoReembolso: metodoReembolso,
+      comprobante: comprobante,
+    );
+  }
+
+  Future<void> guardarFactura({
+    required String id,
+    required Map<String, dynamic> factura,
+  }) {
+    return dao.guardarFactura(id: id, factura: factura);
+  }
+
+  Future<Map<String, dynamic>?> obtenerFactura(String id) {
+    return dao.obtenerFactura(id);
+  }
+
   Future<void> cambiarAsiento({
     required String id,
     required String usuarioId,

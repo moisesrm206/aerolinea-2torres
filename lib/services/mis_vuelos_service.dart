@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
+import '../models/pase_abordar.dart';
+
 /// Una reservación del usuario junto con los datos de su vuelo.
 class Viaje {
   const Viaje({
@@ -25,6 +27,7 @@ class Viaje {
     required this.terminal,
     required this.horaAbordaje,
     required this.cierrePuerta,
+    this.pase,
   });
 
   final String idReservacion, codigo, pasajero, asiento, estado;
@@ -35,6 +38,10 @@ class Viaje {
   final DateTime? salida;
   final int duracionMin;
   final double total;
+
+  /// Pase de abordar emitido para esta reservación (null si aún no hay
+  /// check-in).
+  final PaseAbordar? pase;
 
   bool get cancelado => estado.toLowerCase().contains('cancel');
   bool get confirmado => estado.toLowerCase().contains('confirm');
@@ -95,14 +102,41 @@ class MisVuelosService {
       if (s.exists) vuelos[id] = s.data() ?? <String, dynamic>{};
     }));
 
+    // Pases de abordar ya emitidos (check-in realizado).
+    final pases = <String, PaseAbordar>{};
+    await Future.wait(res.docs.map((d) async {
+      try {
+        final snapshot = await _db
+            .collection('PASES_ABORDAR')
+            .where('id_reservacion', isEqualTo: d.id)
+            .limit(1)
+            .get();
+        if (snapshot.docs.isNotEmpty) {
+          pases[d.id] = PaseAbordar.fromMap(snapshot.docs.first.data());
+        }
+      } catch (e) {
+        debugPrint('Mis vuelos: no se pudo leer el pase de ${d.id}: $e');
+      }
+    }));
+
     return res.docs.map((d) {
       final r = d.data();
       final idVuelo = (r['id_vuelo'] ?? '').toString();
-      return _armar(d.id, r, vuelos[idVuelo] ?? const <String, dynamic>{});
+      return _armar(
+        d.id,
+        r,
+        vuelos[idVuelo] ?? const <String, dynamic>{},
+        pases[d.id],
+      );
     }).toList();
   }
 
-  Viaje _armar(String id, Map<String, dynamic> r, Map<String, dynamic> v) {
+  Viaje _armar(
+    String id,
+    Map<String, dynamic> r,
+    Map<String, dynamic> v,
+    PaseAbordar? pase,
+  ) {
     final origen = _mapa(v['origen']);
     final destino = _mapa(v['destino']);
 
@@ -174,6 +208,7 @@ class MisVuelosService {
       terminal: (v['terminal'] ?? '').toString(),
       horaAbordaje: abordaje,
       cierrePuerta: cierre,
+      pase: pase,
     );
   }
 }

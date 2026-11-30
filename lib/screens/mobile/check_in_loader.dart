@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../models/pase_abordar.dart';
+import '../../services/pase_abordar_service.dart';
 import '../../services/perfil_service.dart'; // ajusta la ruta
 import '../../styles/light/light_colors.dart';
 import 'check_in_screen.dart';
@@ -98,11 +100,36 @@ class _CheckInLoaderState extends State<CheckInLoader> {
     final destino = _mapa(v['destino']);
     final cOri = (origen['codigo'] ?? '').toString();
     final cDes = (destino['codigo'] ?? '').toString();
+    final ciudadOri = (origen['ciudad'] ?? '').toString();
+    final ciudadDes = (destino['ciudad'] ?? '').toString();
     final ruta = (cOri.isNotEmpty && cDes.isNotEmpty)
         ? '$cOri → $cDes'
         : (r['ruta'] ?? '').toString();
 
+    var duracion =
+        num.tryParse((v['duracion_min'] ?? '').toString())?.toInt() ?? 0;
+    if (duracion <= 0) {
+      final salida = v['fecha_salida'];
+      final llegada = v['fecha_llegada'];
+      if (salida is Timestamp && llegada is Timestamp) {
+        duracion = llegada.toDate().difference(salida.toDate()).inMinutes;
+      }
+    }
+    final duracionTxt = duracion <= 0
+        ? '2 h 15 min'
+        : '${duracion ~/ 60} h ${duracion % 60} min';
+
     final asiento = (r['asiento'] ?? '').toString();
+
+    // Pase ya emitido (si el check-in se hizo antes)
+    PaseAbordar? pase;
+    try {
+      pase = await PaseAbordarService().obtenerPorReservacion(
+        widget.reservacionId,
+      );
+    } catch (e) {
+      debugPrint('Check-in: no se pudo leer el pase de abordar: $e');
+    }
 
     // Regla propia (cámbiala si el escritorio define otra): por fila.
     final fila = int.tryParse(asiento.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
@@ -133,6 +160,12 @@ class _CheckInLoaderState extends State<CheckInLoader> {
       gateCloses: _hora(v['cierre_puerta']),
       reservationCode: (r['codigo_reserva'] ?? '').toString(),
       group: grupo,
+      paseExistente: pase,
+      originCode: cOri.isEmpty ? 'MEX' : cOri,
+      originCity: ciudadOri.isEmpty ? 'Ciudad de México' : ciudadOri,
+      destinationCode: cDes.isEmpty ? 'CUN' : cDes,
+      destinationCity: ciudadDes.isEmpty ? 'Cancún' : ciudadDes,
+      duration: duracionTxt,
     );
   }
 

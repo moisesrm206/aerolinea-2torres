@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../controllers/home_cliente_controller.dart';
 import '../../styles/light/light_colors.dart';
 import '../../widgets/figma_asset.dart';
 import 'aera_club_screen.dart';
@@ -7,19 +9,61 @@ import 'widgets/app_bottom_navigation.dart';
 import 'widgets/flight_flow_widgets.dart';
 
 /// Pantalla: Inscripción a Aera Club (Figma node 72:10).
-class InscripcionAeraClubScreen extends StatelessWidget {
+///
+/// Con [uid] guarda la membresía en `USUARIOS/<uid>.datos_cliente`. Sin él usa
+/// datos de demostración (galería de Figma).
+class InscripcionAeraClubScreen extends StatefulWidget {
   const InscripcionAeraClubScreen({
     super.key,
+    this.uid,
     this.name = 'Valeria Morales',
     this.email = 'valeria.morales@email.com',
     this.preferredSeat = 'Ventanilla',
     this.dietPreference = 'Vegetariana',
   });
 
+  final String? uid;
   final String name;
   final String email;
   final String preferredSeat;
   final String dietPreference;
+
+  @override
+  State<InscripcionAeraClubScreen> createState() =>
+      _InscripcionAeraClubScreenState();
+}
+
+class _InscripcionAeraClubScreenState extends State<InscripcionAeraClubScreen> {
+  bool _inscribiendo = false;
+
+  Future<void> _activar() async {
+    // Modo demo (galería de Figma): sin uid, solo navegar.
+    if (widget.uid == null || widget.uid!.isEmpty) {
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const AeraClubScreen()),
+      );
+      return;
+    }
+
+    setState(() => _inscribiendo = true);
+    final controller = context.read<HomeClienteController>();
+    final ok = await controller.inscribirAeraClub(
+      nombre: widget.name,
+      email: widget.email,
+      asientoPreferido: widget.preferredSeat,
+      preferenciaAlimentos: widget.dietPreference,
+    );
+    if (!mounted) return;
+    setState(() => _inscribiendo = false);
+    if (ok) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const AeraClubScreen()),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +79,11 @@ class InscripcionAeraClubScreen extends StatelessWidget {
               children: [
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
-                  child: const FigmaAsset('arrow_left', size: 22, color: LightColors.text),
+                  child: const FigmaAsset(
+                    'arrow_left',
+                    size: 22,
+                    color: LightColors.text,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -110,13 +158,22 @@ class InscripcionAeraClubScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  _ReadonlyField(label: 'Titular', value: name),
+                  _ReadonlyField(label: 'Titular', value: widget.name),
                   const SizedBox(height: 12),
-                  _ReadonlyField(label: 'Correo de la cuenta', value: email),
+                  _ReadonlyField(
+                    label: 'Correo de la cuenta',
+                    value: widget.email,
+                  ),
                   const SizedBox(height: 12),
-                  _ReadonlyField(label: 'Asiento preferido', value: preferredSeat),
+                  _ReadonlyField(
+                    label: 'Asiento preferido',
+                    value: widget.preferredSeat,
+                  ),
                   const SizedBox(height: 12),
-                  _ReadonlyField(label: 'Preferencia de alimentos', value: dietPreference),
+                  _ReadonlyField(
+                    label: 'Preferencia de alimentos',
+                    value: widget.dietPreference,
+                  ),
                   const SizedBox(height: 14),
 
                   Container(
@@ -127,7 +184,11 @@ class InscripcionAeraClubScreen extends StatelessWidget {
                     ),
                     child: Row(
                       children: const [
-                        Icon(Icons.check_circle, size: 18, color: LightColors.primary),
+                        Icon(
+                          Icons.check_circle,
+                          size: 18,
+                          color: LightColors.primary,
+                        ),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -186,12 +247,11 @@ class InscripcionAeraClubScreen extends StatelessWidget {
 
             // Acciones
             PrimaryActionButton(
-              label: 'Activar mi membresía gratuita',
+              label: _inscribiendo
+                  ? 'Inscribiendo...'
+                  : 'Activar mi membresía gratuita',
               onPressed: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AeraClubScreen()),
-                );
+                if (!_inscribiendo) _activar();
               },
             ),
             const SizedBox(height: 12),

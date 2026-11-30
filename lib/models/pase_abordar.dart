@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class PaseAbordar {
   final String idPase;
@@ -23,11 +24,18 @@ class PaseAbordar {
       grupoAbordaje: map['grupo_abordaje'] ?? '',
       codigoQr: map['codigo_qr'] ?? '',
       estadoCheckin: map['estado_checkin'] ?? '',
-      fechaEmision: map['fecha_emision'] is DateTime
-          ? map['fecha_emision']
-          : DateTime.tryParse(map['fecha_emision']?.toString() ?? '') ??
-              DateTime.now(),
+      fechaEmision: _fecha(map['fecha_emision']),
     );
+  }
+
+  static DateTime _fecha(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    if (value != null) {
+      final parsed = DateTime.tryParse(value.toString());
+      if (parsed != null) return parsed;
+    }
+    return DateTime.now();
   }
 
   Map<String, dynamic> toMap() {

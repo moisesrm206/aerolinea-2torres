@@ -109,6 +109,7 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen>
       context,
       MaterialPageRoute(
         builder: (_) => ReservationConfirmedScreen(
+          reservacionId: r.id,
           passenger: r.pasajero,
           seat: r.asiento,
           flightNumber: r.vueloNumero,

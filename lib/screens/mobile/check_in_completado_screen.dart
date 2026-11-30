@@ -25,6 +25,12 @@ class CheckInCompletadoScreen extends StatelessWidget {
     this.gateCloses = '10:10',
     this.reservationCode = 'A7K9Q2',
     this.totalPagado = '\$2,850 MXN',
+    this.codigoQr = '',
+    this.originCode = 'MEX',
+    this.originCity = 'Ciudad de México',
+    this.destinationCode = 'CUN',
+    this.destinationCity = 'Cancún',
+    this.duration = '2 h 15 min',
   });
 
   final String passenger;
@@ -41,6 +47,16 @@ class CheckInCompletadoScreen extends StatelessWidget {
   final String gateCloses;
   final String reservationCode;
   final String totalPagado;
+
+  /// Contenido real del QR emitido en el check-in. Si está vacío, el pase
+  /// reconstruye el código a partir de los datos del vuelo.
+  final String codigoQr;
+
+  final String originCode;
+  final String originCity;
+  final String destinationCode;
+  final String destinationCity;
+  final String duration;
 
   @override
   Widget build(BuildContext context) {
@@ -214,6 +230,12 @@ class CheckInCompletadoScreen extends StatelessWidget {
                       gate: gate,
                       boardingTime: boardingTime,
                       gateCloseTime: gateCloses,
+                      codigoQr: codigoQr,
+                      originCode: originCode,
+                      originCity: originCity,
+                      destinationCode: destinationCode,
+                      destinationCity: destinationCity,
+                      duration: duration,
                     ),
                   ),
                 );

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../styles/light/light_colors.dart';
 import '../../widgets/figma_asset.dart';
 import 'check_in_loader.dart';
+import 'confirmar_cancelacion_screen.dart';
 import 'detalle_reserva_cancelada_screen.dart';
 import 'estadisticas_personales_screen.dart';
 import 'home_cliente_screen.dart';
@@ -496,9 +497,9 @@ class _MisVuelosScreenState extends State<MisVuelosScreen> {
                             ),
                           ),
                         ),
-                        const Text(
-                          'Check-in',
-                          style: TextStyle(
+                        Text(
+                          v.pase != null ? 'Ver pase' : 'Check-in',
+                          style: const TextStyle(
                             color: LightColors.primary,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -516,30 +517,60 @@ class _MisVuelosScreenState extends State<MisVuelosScreen> {
                   ),
                   const SizedBox(height: 16),
                   PrimaryActionButton(
-                    label: 'Ver pase de abordar',
+                    label: v.pase != null
+                        ? 'Ver pase de abordar'
+                        : 'Hacer check-in',
                     icon: 'scan_line',
                     onPressed: () => _abrir(
-                      PaseDeAbordarScreen(
-                        passenger: v.pasajero,
-                        flightNumber: v.numeroVuelo,
-                        date: _fecha(v.salida),
-                        bookingCode: v.codigo,
-                        originCode: v.origenCodigo,
-                        originCity: v.origenCiudad,
-                        destinationCode: v.destinoCodigo,
-                        destinationCity: v.destinoCiudad,
-                        departureTime: v.horaSalida,
-                        arrivalTime: v.horaLlegada,
-                        duration: duracion,
-                        terminal: v.terminal,
-                        gate: v.puerta,
-                        seat: v.asiento,
-                        group: v.grupo,
-                        boardingTime: v.horaAbordaje,
-                        gateCloseTime: v.cierrePuerta,
-                      ),
+                      v.pase != null
+                          ? PaseDeAbordarScreen(
+                              passenger: v.pasajero,
+                              flightNumber: v.numeroVuelo,
+                              date: _fecha(v.salida),
+                              bookingCode: v.codigo,
+                              originCode: v.origenCodigo,
+                              originCity: v.origenCiudad,
+                              destinationCode: v.destinoCodigo,
+                              destinationCity: v.destinoCiudad,
+                              departureTime: v.horaSalida,
+                              arrivalTime: v.horaLlegada,
+                              duration: duracion,
+                              terminal: v.terminal,
+                              gate: v.puerta,
+                              seat: v.asiento,
+                              group: v.grupo,
+                              boardingTime: v.horaAbordaje,
+                              gateCloseTime: v.cierrePuerta,
+                              codigoQr: v.pase!.codigoQr,
+                            )
+                          : CheckInLoader(reservacionId: v.idReservacion),
                     ),
                   ),
+                  if (!v.cancelado) ...[
+                    const SizedBox(height: 8),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _abrir(
+                        ConfirmarCancelacionScreen(
+                          reservacionId: v.idReservacion,
+                        ),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 10),
+                        child: Text(
+                          'Cancelar reserva',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: LightColors.muted,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            height: 1.28,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -613,8 +644,9 @@ class _MisVuelosScreenState extends State<MisVuelosScreen> {
             titulo:
                 '${v.destinoCiudad.isNotEmpty ? v.destinoCiudad : v.destinoCodigo} · ${_fecha(v.salida)}',
             subtitulo: '${v.codigo} · Cancelada · Ver detalle',
-            // Esta pantalla aún muestra datos fijos: es la siguiente a revisar.
-            onTap: () => _abrir(const DetalleReservaCanceladaScreen()),
+            onTap: () => _abrir(
+              DetalleReservaCanceladaScreen(reservacionId: v.idReservacion),
+            ),
           ),
           const SizedBox(height: 10),
         ],

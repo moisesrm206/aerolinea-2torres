@@ -15,6 +15,7 @@ class Reservacion {
   final DateTime fechaReserva;
   final bool correoEnviado;
   final Map<String, dynamic> cancelacion;
+  final Map<String, dynamic> factura;
   final List<PasajeroReservacion> pasajeros;
   final String estado;
 
@@ -33,9 +34,13 @@ class Reservacion {
     required this.fechaReserva,
     required this.correoEnviado,
     required this.cancelacion,
+    this.factura = const {},
     this.pasajeros = const [],
     this.estado = '',
   });
+
+  /// `true` si la reservación ya tiene una factura emitida embebida.
+  bool get facturaEmitida => factura.isNotEmpty;
 
   factory Reservacion.fromMap(Map<String, dynamic> map) {
     final rawPasajeros = map['pasajeros'];
@@ -68,6 +73,7 @@ class Reservacion {
                 DateTime.now(),
       correoEnviado: map['correo_enviado'] ?? false,
       cancelacion: Map<String, dynamic>.from(map['cancelacion'] ?? {}),
+      factura: Map<String, dynamic>.from(map['factura'] ?? {}),
       pasajeros: pasajeros,
       estado: map['estado']?.toString() ?? '',
     );
@@ -89,6 +95,7 @@ class Reservacion {
       'fecha_reserva': fechaReserva,
       'correo_enviado': correoEnviado,
       'cancelacion': cancelacion,
+      'factura': factura,
       'pasajeros': pasajeros.map((pasajero) => pasajero.toMap()).toList(),
       'estado': estado,
     };
@@ -109,6 +116,7 @@ class Reservacion {
     DateTime? fechaReserva,
     bool? correoEnviado,
     Map<String, dynamic>? cancelacion,
+    Map<String, dynamic>? factura,
     List<PasajeroReservacion>? pasajeros,
     String? estado,
   }) {
@@ -127,6 +135,7 @@ class Reservacion {
       fechaReserva: fechaReserva ?? this.fechaReserva,
       correoEnviado: correoEnviado ?? this.correoEnviado,
       cancelacion: cancelacion ?? this.cancelacion,
+      factura: factura ?? this.factura,
       pasajeros: pasajeros ?? this.pasajeros,
       estado: estado ?? this.estado,
     );

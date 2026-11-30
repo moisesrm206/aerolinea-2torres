@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/home_cliente_controller.dart';
+import '../../models/pase_abordar.dart';
 import '../../styles/light/light_colors.dart';
 import '../../widgets/figma_asset.dart';
 import 'check_in_completado_screen.dart';
@@ -30,6 +31,12 @@ class CheckInScreen extends StatefulWidget {
     this.gateCloses,
     this.reservationCode,
     this.group = '3',
+    this.paseExistente,
+    this.originCode = 'MEX',
+    this.originCity = 'Ciudad de México',
+    this.destinationCode = 'CUN',
+    this.destinationCity = 'Cancún',
+    this.duration = '2 h 15 min',
   });
 
   final String passenger;
@@ -51,6 +58,16 @@ class CheckInScreen extends StatefulWidget {
   final String? reservationCode;
 
   final String group;
+
+  /// Pase ya emitido para esta reservación. Si no es nulo, el check-in ya se
+  /// hizo y la pantalla solo permite consultar el pase.
+  final PaseAbordar? paseExistente;
+
+  final String originCode;
+  final String originCity;
+  final String destinationCode;
+  final String destinationCity;
+  final String duration;
 
   @override
   State<CheckInScreen> createState() => _CheckInScreenState();
@@ -89,6 +106,36 @@ class _CheckInScreenState extends State<CheckInScreen> {
       if ((widget.gate ?? '').isNotEmpty) 'Puerta ${widget.gate}',
     ].join(' · ');
     return [l1, l2].where((s) => s.isNotEmpty).join('\n');
+  }
+
+  /// Navega al resumen del check-in conservando el pase emitido.
+  void _irACompletado(PaseAbordar pase) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CheckInCompletadoScreen(
+          passenger: widget.passenger,
+          seat: _currentSeat,
+          group: widget.group,
+          flightNumber: widget.flightNumber,
+          route: widget.route,
+          departureTime: widget.departureTime ?? '',
+          arrivalTime: widget.arrivalTime ?? '',
+          date: widget.date,
+          terminal: widget.terminal ?? '',
+          gate: widget.gate ?? '',
+          boardingTime: widget.boardingTime ?? '',
+          gateCloses: widget.gateCloses ?? '',
+          reservationCode: widget.reservationCode ?? '',
+          codigoQr: pase.codigoQr,
+          originCode: widget.originCode,
+          originCity: widget.originCity,
+          destinationCode: widget.destinationCode,
+          destinationCity: widget.destinationCity,
+          duration: widget.duration,
+        ),
+      ),
+    );
   }
 
   @override
@@ -159,6 +206,27 @@ class _CheckInScreenState extends State<CheckInScreen> {
               ),
             ),
             const SizedBox(height: 18),
+
+            if (widget.paseExistente != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE3F2E9),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'CHECK-IN YA REALIZADO'
+                  '${(widget.reservationCode ?? '').isEmpty ? '' : ' · ${widget.reservationCode}'}',
+                  style: const TextStyle(
+                    color: LightColors.primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+            ],
 
             // Tarjeta: Confirma tus datos
             BorderCard(
@@ -311,50 +379,47 @@ class _CheckInScreenState extends State<CheckInScreen> {
 
             // Acciones
             PrimaryActionButton(
-              label: _enviando ? 'Guardando...' : 'Confirmar check-in',
+              label: _enviando
+                  ? 'Guardando...'
+                  : widget.paseExistente != null
+                      ? 'Ver pase de abordar'
+                      : 'Confirmar check-in',
               onPressed: () async {
                 if (_enviando) return;
+
+                final paseExistente = widget.paseExistente;
+                if (paseExistente != null) {
+                  _irACompletado(paseExistente);
+                  return;
+                }
+
                 setState(() => _enviando = true);
                 final controller = context.read<HomeClienteController>();
+                PaseAbordar? pase;
                 try {
-                  await controller.hacerCheckIn(
+                  pase = await controller.hacerCheckIn(
                     reservacionId: widget.reservacionId,
                     idVuelo: widget.idVuelo,
                     pasajeroNombre: widget.passenger,
                   );
                 } catch (e) {
                   debugPrint('Error en el check-in: $e');
-                  if (mounted) {
-                    setState(() => _enviando = false);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('No se pudo completar el check-in.'),
+                }
+
+                if (!context.mounted) return;
+                if (pase == null) {
+                  setState(() => _enviando = false);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        controller.error ??
+                            'No se pudo completar el check-in.',
                       ),
-                    );
-                  }
+                    ),
+                  );
                   return;
                 }
-                if (!mounted) return;
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CheckInCompletadoScreen(
-                      passenger: widget.passenger,
-                      seat: _currentSeat,
-                      group: widget.group,
-                      flightNumber: widget.flightNumber,
-                      route: widget.route,
-                      departureTime: widget.departureTime ?? '',
-                      arrivalTime: widget.arrivalTime ?? '',
-                      date: widget.date,
-                      terminal: widget.terminal ?? '',
-                      gate: widget.gate ?? '',
-                      boardingTime: widget.boardingTime ?? '',
-                      gateCloses: widget.gateCloses ?? '',
-                      reservationCode: widget.reservationCode ?? '',
-                    ),
-                  ),
-                );
+                _irACompletado(pase);
               },
             ),
             const SizedBox(height: 10),
