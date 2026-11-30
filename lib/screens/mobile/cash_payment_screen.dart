@@ -18,6 +18,8 @@ class CashPaymentScreen extends StatelessWidget {
     this.date = '18 nov 2026',
     this.totalPrice = '\$2,850',
     this.referenceCode = 'DEMO · 204 2850 12A',
+    this.reservacionId,
+    this.bookingCode,
   });
 
   final String seat;
@@ -26,6 +28,8 @@ class CashPaymentScreen extends StatelessWidget {
   final String date;
   final String totalPrice;
   final String referenceCode;
+  final String? reservacionId;
+  final String? bookingCode;
 
   void _copyReference(BuildContext context) {
     Clipboard.setData(ClipboardData(text: referenceCode));
@@ -56,6 +60,8 @@ class CashPaymentScreen extends StatelessWidget {
           route: route,
           date: date,
           totalPrice: totalPrice,
+          reservacionId: reservacionId,
+          bookingCode: bookingCode ?? 'A7K9Q2',
         ),
       ),
     );

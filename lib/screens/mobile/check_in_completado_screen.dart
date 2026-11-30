@@ -7,7 +7,7 @@ import 'pase_de_abordar_screen.dart';
 import 'widgets/app_bottom_navigation.dart';
 import 'widgets/flight_flow_widgets.dart';
 
-/// Pantalla: Check-in completado (Figma node 72:22).
+/// Pantalla: Check-in completado (Figma node 72:22) · FLUJO REAL
 class CheckInCompletadoScreen extends StatelessWidget {
   const CheckInCompletadoScreen({
     super.key,
@@ -24,6 +24,7 @@ class CheckInCompletadoScreen extends StatelessWidget {
     this.boardingTime = '09:50',
     this.gateCloses = '10:10',
     this.reservationCode = 'A7K9Q2',
+    this.totalPagado = '\$2,850 MXN',
   });
 
   final String passenger;
@@ -39,6 +40,7 @@ class CheckInCompletadoScreen extends StatelessWidget {
   final String boardingTime;
   final String gateCloses;
   final String reservationCode;
+  final String totalPagado;
 
   @override
   Widget build(BuildContext context) {
@@ -202,8 +204,13 @@ class CheckInCompletadoScreen extends StatelessWidget {
                       group: group,
                       flightNumber: flightNumber,
                       date: date,
+                      bookingCode: reservationCode,
+                      departureTime: departureTime,
+                      arrivalTime: arrivalTime,
                       terminal: terminal,
                       gate: gate,
+                      boardingTime: boardingTime,
+                      gateCloseTime: gateCloses,
                     ),
                   ),
                 );
@@ -263,3 +270,6 @@ class _DataRow extends StatelessWidget {
     );
   }
 }
+
+
+

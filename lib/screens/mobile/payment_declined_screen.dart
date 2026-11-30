@@ -24,15 +24,15 @@ class PaymentDeclinedScreen extends StatelessWidget {
   final String totalPrice;
   final String bookingCode;
 
-  void _retry(BuildContext context) {
-    Navigator.pop(context);
+  void _volverAlInicio(BuildContext context) {
+    Navigator.popUntil(context, (route) => route.isFirst);
   }
 
   @override
   Widget build(BuildContext context) {
     return FlowScaffold(
       title: 'No se aprobó tu pago',
-      subtitle: 'Puedes intentarlo de nuevo con otro método',
+      subtitle: 'No se realizó ningún cargo',
       onBack: () => Navigator.pop(context),
       bottomNavIndex: 1,
       onBottomNavSelect: (index) {
@@ -48,8 +48,8 @@ class PaymentDeclinedScreen extends StatelessWidget {
       },
       children: [
         const SimulationNotice(
-          badge: 'PAGO RECHAZADO · SIMULACIÓN',
-          message: 'Resultado de demostración; no se conecta a una entidad bancaria.',
+          badge: 'PAGO DE PRUEBA RECHAZADO',
+          message: 'No se realizó ningún cargo; los asientos fueron liberados.',
           backgroundColor: LightColors.warningBackground,
           badgeColor: LightColors.warningText,
           messageColor: LightColors.warningText,
@@ -60,7 +60,7 @@ class PaymentDeclinedScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Tu reserva sigue pendiente',
+                'La reservación fue rechazada',
                 style: TextStyle(
                   color: LightColors.text,
                   fontSize: 17,
@@ -89,7 +89,7 @@ class PaymentDeclinedScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               const Text(
-                'No se realizó ningún cargo. El ticket no se emite hasta que el pago sea aprobado.',
+                'Los asientos volvieron a estar disponibles. Inicia una nueva búsqueda para reservarlos de nuevo.',
                 style: TextStyle(
                   color: LightColors.text,
                   fontSize: 14,
@@ -115,8 +115,7 @@ class PaymentDeclinedScreen extends StatelessWidget {
               ),
               SizedBox(height: 10),
               Text(
-                'Revisa los datos de prueba o selecciona PayPal, efectivo u otra tarjeta.\n\n'
-                'La retención del asiento termina el 17 nov a las 20:00; después deberás consultar disponibilidad.',
+                'Puedes volver a buscar este vuelo y consultar la disponibilidad actual antes de iniciar una nueva reservación.',
                 style: TextStyle(
                   color: LightColors.text,
                   fontSize: 14,
@@ -128,15 +127,8 @@ class PaymentDeclinedScreen extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         PrimaryActionButton(
-          label: 'Reintentar pago',
-          onPressed: () => _retry(context),
-        ),
-        const SizedBox(height: 10),
-        PrimaryActionButton(
-          label: 'Elegir otro método',
-          background: LightColors.surface,
-          foreground: LightColors.text,
-          onPressed: () => _retry(context),
+          label: 'Volver a buscar vuelos',
+          onPressed: () => _volverAlInicio(context),
         ),
       ],
     );

@@ -16,6 +16,8 @@ class PayPalPaymentScreen extends StatelessWidget {
     this.route = 'MEX → CUN',
     this.date = '18 nov 2026',
     this.totalPrice = '\$2,850',
+    this.reservacionId,
+    this.bookingCode,
   });
 
   final String seat;
@@ -23,6 +25,8 @@ class PayPalPaymentScreen extends StatelessWidget {
   final String route;
   final String date;
   final String totalPrice;
+  final String? reservacionId;
+  final String? bookingCode;
 
   void _openPolicies(BuildContext context) {
     Navigator.push(
@@ -44,6 +48,8 @@ class PayPalPaymentScreen extends StatelessWidget {
           route: route,
           date: date,
           totalPrice: totalPrice,
+          reservacionId: reservacionId,
+          bookingCode: bookingCode ?? 'A7K9Q2',
         ),
       ),
     );

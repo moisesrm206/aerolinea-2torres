@@ -5,7 +5,7 @@ import 'i_equipaje_dao.dart';
 /// Implementación de [IEquipajeDao] usando Firebase Firestore.
 class EquipajeDaoImpl implements IEquipajeDao {
   final CollectionReference<Map<String, dynamic>> _coleccion =
-      FirebaseFirestore.instance.collection('equipaje');
+      FirebaseFirestore.instance.collection('EQUIPAJE');
 
   @override
   Future<void> insertar(Equipaje equipaje) async {

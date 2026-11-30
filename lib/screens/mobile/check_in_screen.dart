@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../controllers/home_cliente_controller.dart';
 import '../../styles/light/light_colors.dart';
 import '../../widgets/figma_asset.dart';
 import 'check_in_completado_screen.dart';
@@ -18,6 +20,16 @@ class CheckInScreen extends StatefulWidget {
     this.flightNumber = 'AE 204',
     this.route = 'MEX → CUN',
     this.date = '18 nov 2026',
+    this.reservacionId,
+    this.idVuelo,
+    this.departureTime,
+    this.arrivalTime,
+    this.terminal,
+    this.gate,
+    this.boardingTime,
+    this.gateCloses,
+    this.reservationCode,
+    this.group = '3',
   });
 
   final String passenger;
@@ -27,6 +39,18 @@ class CheckInScreen extends StatefulWidget {
   final String flightNumber;
   final String route;
   final String date;
+
+  final String? reservacionId;
+  final String? idVuelo;
+  final String? departureTime;
+  final String? arrivalTime;
+  final String? terminal;
+  final String? gate;
+  final String? boardingTime;
+  final String? gateCloses;
+  final String? reservationCode;
+
+  final String group;
 
   @override
   State<CheckInScreen> createState() => _CheckInScreenState();
@@ -55,7 +79,11 @@ class _CheckInScreenState extends State<CheckInScreen> {
               children: [
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
-                  child: const FigmaAsset('arrow_left', size: 22, color: LightColors.text),
+                  child: const FigmaAsset(
+                    'arrow_left',
+                    size: 22,
+                    color: LightColors.text,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -121,7 +149,10 @@ class _CheckInScreenState extends State<CheckInScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  _FieldRow(label: 'Nombre del pasajero', value: widget.passenger),
+                  _FieldRow(
+                    label: 'Nombre del pasajero',
+                    value: widget.passenger,
+                  ),
                   const SizedBox(height: 14),
                   _FieldRow(label: 'Documento', value: widget.document),
                   const SizedBox(height: 14),
@@ -153,11 +184,24 @@ class _CheckInScreenState extends State<CheckInScreen> {
                   const SizedBox(height: 12),
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      Navigator.push(
+                    onTap: () async {
+                      final asiento = await Navigator.push<String>(
                         context,
-                        MaterialPageRoute(builder: (_) => const SeatSelectionScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => SeatSelectionScreen(
+                            flightNumber: widget.flightNumber,
+                            route: widget.route,
+                            date: widget.date,
+                            seat: _currentSeat,
+                            passenger: widget.passenger,
+                            flightId: widget.idVuelo,
+                            reservacionId: widget.reservacionId,
+                            bookingCode: widget.reservationCode,
+                          ),
+                        ),
                       );
+                      if (!mounted || asiento == null) return;
+                      setState(() => _currentSeat = asiento);
                     },
                     child: const Text(
                       'Cambiar asiento',
@@ -241,13 +285,31 @@ class _CheckInScreenState extends State<CheckInScreen> {
             // Acciones
             PrimaryActionButton(
               label: 'Confirmar check-in',
-              onPressed: () {
+              onPressed: () async {
+                final controller = context.read<HomeClienteController>();
+                await controller.hacerCheckIn(
+                  reservacionId: widget.reservacionId,
+                  idVuelo: widget.idVuelo,
+                  pasajeroNombre: widget.passenger,
+                );
+                if (!mounted) return;
                 Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
                     builder: (_) => CheckInCompletadoScreen(
                       passenger: widget.passenger,
                       seat: _currentSeat,
+                      group: widget.group,
+                      flightNumber: widget.flightNumber,
+                      route: widget.route,
+                      departureTime: widget.departureTime ?? '',
+                      arrivalTime: widget.arrivalTime ?? '',
+                      date: widget.date,
+                      terminal: widget.terminal ?? '',
+                      gate: widget.gate ?? '',
+                      boardingTime: widget.boardingTime ?? '',
+                      gateCloses: widget.gateCloses ?? '',
+                      reservationCode: widget.reservationCode ?? '',
                     ),
                   ),
                 );

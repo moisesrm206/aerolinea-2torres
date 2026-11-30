@@ -5,7 +5,7 @@ import 'i_nomina_turno_dao.dart';
 /// Implementación de [INominaTurnoDao] usando Firebase Firestore.
 class NominaTurnoDaoImpl implements INominaTurnoDao {
   final CollectionReference<Map<String, dynamic>> _coleccion =
-      FirebaseFirestore.instance.collection('nomina_turnos');
+      FirebaseFirestore.instance.collection('NOMINA_TURNOS');
 
   @override
   Future<void> insertar(NominaTurno nomina) async {

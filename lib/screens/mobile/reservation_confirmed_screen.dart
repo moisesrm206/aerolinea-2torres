@@ -8,10 +8,33 @@ import 'widgets/mobile_scaffold.dart';
 
 /// Confirmación final de la reservación.
 class ReservationConfirmedScreen extends StatelessWidget {
-  const ReservationConfirmedScreen({super.key});
+  const ReservationConfirmedScreen({
+    super.key,
+    this.passenger = 'Valeria Morales',
+    this.seat = '12A',
+    this.group = 'Grupo 3',
+    this.flightNumber = 'AE 204',
+    this.route = 'Ciudad de México → Cancún',
+    this.departureTime = '10:30',
+    this.arrivalTime = '13:45',
+    this.date = '18 nov 2026',
+    this.reservationCode = 'A7K9Q2',
+    this.totalPagado = '\$2,850 MXN',
+  });
+
+  final String passenger;
+  final String seat;
+  final String group;
+  final String flightNumber;
+  final String route;
+  final String departureTime;
+  final String arrivalTime;
+  final String date;
+  final String reservationCode;
+  final String totalPagado;
 
   void _copyCode(BuildContext context) {
-    Clipboard.setData(const ClipboardData(text: 'A7K9Q2'));
+    Clipboard.setData(ClipboardData(text: reservationCode));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -65,7 +88,7 @@ class ReservationConfirmedScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                '¡Nos vamos a Cancún!',
+                '¡Reserva confirmada!',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: LightColors.text,
@@ -76,8 +99,8 @@ class ReservationConfirmedScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Tu reserva está confirmada y pagada.\n'
-                'El siguiente capítulo comienza aquí.',
+                'Tu reservación y pago de prueba fueron registrados.\n'
+                'Revisa aquí los datos de tu viaje.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: LightColors.muted,
@@ -95,11 +118,11 @@ class ReservationConfirmedScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'CÓDIGO DE RESERVA',
                           style: TextStyle(
                             color: LightColors.muted,
@@ -107,14 +130,18 @@ class ReservationConfirmedScreen extends StatelessWidget {
                             height: 1.28,
                           ),
                         ),
-                        SizedBox(height: 4),
-                        Text(
-                          'A7K9Q2',
-                          style: TextStyle(
-                            color: LightColors.primary,
-                            fontSize: 29,
-                            fontWeight: FontWeight.w700,
-                            height: 1.28,
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            reservationCode,
+                            style: const TextStyle(
+                              color: LightColors.primary,
+                              fontSize: 29,
+                              fontWeight: FontWeight.w700,
+                              height: 1.28,
+                            ),
                           ),
                         ),
                       ],
@@ -134,25 +161,25 @@ class ReservationConfirmedScreen extends StatelessWidget {
               const SizedBox(height: 16),
               const Divider(height: 1, color: LightColors.navBorder),
               const SizedBox(height: 16),
-              const PriceRow(
+              PriceRow(
                 'Pasajera',
-                'Valeria Morales',
+                passenger,
                 labelSize: 14,
                 valueSize: 14,
                 valueWeight: FontWeight.w600,
               ),
               const SizedBox(height: 16),
-              const PriceRow(
+              PriceRow(
                 'Asiento',
-                '12A · Ventanilla',
+                seat,
                 labelSize: 14,
                 valueSize: 14,
                 valueWeight: FontWeight.w600,
               ),
               const SizedBox(height: 16),
-              const PriceRow(
+              PriceRow(
                 'Total pagado',
-                '\$2,850 MXN',
+                totalPagado,
                 labelSize: 14,
                 valueSize: 14,
                 valueWeight: FontWeight.w600,
@@ -161,7 +188,12 @@ class ReservationConfirmedScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        const FlightSummaryCard(),
+        FlightSummaryCard(
+          date: date,
+          flightNumber: flightNumber,
+          departure: departureTime,
+          arrival: arrivalTime,
+        ),
         const SizedBox(height: 20),
         const Row(
           crossAxisAlignment: CrossAxisAlignment.start,

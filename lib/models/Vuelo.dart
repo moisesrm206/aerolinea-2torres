@@ -64,7 +64,7 @@ class Vuelo {
 
   static DateTime _fecha(dynamic valor) {
     if (valor is DateTime) return valor;
-    if (valor != null && valor is dynamic && valor.toDate != null) {
+    if (valor != null && valor.toDate != null) {
       return valor.toDate();
     }
     return DateTime.tryParse(valor?.toString() ?? '') ?? DateTime.now();

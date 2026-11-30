@@ -4,6 +4,7 @@ import 'package:aerolinea/styles/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../home_cliente_screen.dart';
 import 'vuelo_card.dart';
 
 /// Sección de mis vuelos próximos del home del cliente.
@@ -51,7 +52,10 @@ class MisVuelosSection extends StatelessWidget {
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: controller.reservarVuelo,
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const HomeClienteScreen()),
+            ),
             style: AppButtonStyles.elevatedSecondary,
             child: const Text('Reservar nuevo vuelo'),
           ),

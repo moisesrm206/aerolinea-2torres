@@ -1,3 +1,4 @@
+import 'pasajero_reservacion.dart';
 
 class Reservacion {
   final String idReservacion;
@@ -9,10 +10,13 @@ class Reservacion {
   final String zonaAsiento;
   final String tarifaSeleccionada;
   final double totalPagado;
+  final double totalReserva;
   final String metodoPago;
   final DateTime fechaReserva;
   final bool correoEnviado;
   final Map<String, dynamic> cancelacion;
+  final List<PasajeroReservacion> pasajeros;
+  final String estado;
 
   Reservacion({
     required this.idReservacion,
@@ -24,13 +28,28 @@ class Reservacion {
     required this.zonaAsiento,
     required this.tarifaSeleccionada,
     required this.totalPagado,
+    this.totalReserva = 0,
     required this.metodoPago,
     required this.fechaReserva,
     required this.correoEnviado,
     required this.cancelacion,
+    this.pasajeros = const [],
+    this.estado = '',
   });
 
   factory Reservacion.fromMap(Map<String, dynamic> map) {
+    final rawPasajeros = map['pasajeros'];
+    final pasajeros = rawPasajeros is List
+        ? rawPasajeros.map((item) {
+            if (item is! Map) {
+              throw const FormatException(
+                'Los datos de un pasajero de la reservación no son válidos.',
+              );
+            }
+            return PasajeroReservacion.fromMap(Map<String, dynamic>.from(item));
+          }).toList()
+        : <PasajeroReservacion>[];
+
     return Reservacion(
       idReservacion: map['id_reservacion'] ?? '',
       codigoReserva: map['codigo_reserva'] ?? '',
@@ -41,14 +60,16 @@ class Reservacion {
       zonaAsiento: map['zona_asiento'] ?? '',
       tarifaSeleccionada: map['tarifa_seleccionada'] ?? '',
       totalPagado: (map['total_pagado'] ?? 0).toDouble(),
+      totalReserva: (map['total_reserva'] ?? 0).toDouble(),
       metodoPago: map['metodo'] ?? '',
       fechaReserva: map['fecha_reserva'] is DateTime
           ? map['fecha_reserva']
           : DateTime.tryParse(map['fecha_reserva']?.toString() ?? '') ??
-              DateTime.now(),
+                DateTime.now(),
       correoEnviado: map['correo_enviado'] ?? false,
-      cancelacion: Map<String, dynamic>.from(
-          map['cancelacion'] ?? {}),
+      cancelacion: Map<String, dynamic>.from(map['cancelacion'] ?? {}),
+      pasajeros: pasajeros,
+      estado: map['estado']?.toString() ?? '',
     );
   }
 
@@ -63,10 +84,51 @@ class Reservacion {
       'zona_asiento': zonaAsiento,
       'tarifa_seleccionada': tarifaSeleccionada,
       'total_pagado': totalPagado,
+      'total_reserva': totalReserva,
       'metodo': metodoPago,
       'fecha_reserva': fechaReserva,
       'correo_enviado': correoEnviado,
       'cancelacion': cancelacion,
+      'pasajeros': pasajeros.map((pasajero) => pasajero.toMap()).toList(),
+      'estado': estado,
     };
+  }
+
+  Reservacion copyWith({
+    String? idReservacion,
+    String? codigoReserva,
+    String? idUsuario,
+    String? idVuelo,
+    String? pasajeroNombre,
+    String? asiento,
+    String? zonaAsiento,
+    String? tarifaSeleccionada,
+    double? totalPagado,
+    double? totalReserva,
+    String? metodoPago,
+    DateTime? fechaReserva,
+    bool? correoEnviado,
+    Map<String, dynamic>? cancelacion,
+    List<PasajeroReservacion>? pasajeros,
+    String? estado,
+  }) {
+    return Reservacion(
+      idReservacion: idReservacion ?? this.idReservacion,
+      codigoReserva: codigoReserva ?? this.codigoReserva,
+      idUsuario: idUsuario ?? this.idUsuario,
+      idVuelo: idVuelo ?? this.idVuelo,
+      pasajeroNombre: pasajeroNombre ?? this.pasajeroNombre,
+      asiento: asiento ?? this.asiento,
+      zonaAsiento: zonaAsiento ?? this.zonaAsiento,
+      tarifaSeleccionada: tarifaSeleccionada ?? this.tarifaSeleccionada,
+      totalPagado: totalPagado ?? this.totalPagado,
+      totalReserva: totalReserva ?? this.totalReserva,
+      metodoPago: metodoPago ?? this.metodoPago,
+      fechaReserva: fechaReserva ?? this.fechaReserva,
+      correoEnviado: correoEnviado ?? this.correoEnviado,
+      cancelacion: cancelacion ?? this.cancelacion,
+      pasajeros: pasajeros ?? this.pasajeros,
+      estado: estado ?? this.estado,
+    );
   }
 }

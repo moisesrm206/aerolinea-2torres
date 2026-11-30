@@ -1,11 +1,15 @@
 import 'package:aerolinea/controllers/home_cliente_controller.dart';
+import 'package:aerolinea/models/vuelo.dart';
 import 'package:aerolinea/screens/mobile/estadisticas_personales_screen.dart';
-import 'package:aerolinea/screens/mobile/flight_results_screen.dart';
+import 'package:aerolinea/screens/mobile/flight_detail_screen.dart';
 import 'package:aerolinea/screens/mobile/mi_perfil_screen.dart';
 import 'package:aerolinea/screens/mobile/mis_vuelos_screen.dart';
 import 'package:aerolinea/screens/mobile/widgets/app_bottom_navigation.dart';
 import 'package:aerolinea/styles/light/light_colors.dart';
 import 'package:aerolinea/widgets/figma_asset.dart';
+
+import 'widgets/vuelo_card.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -19,10 +23,7 @@ class HomeClienteScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => HomeClienteController()..setUsuarioNombre('Valeria'),
-      child: const _HomeClienteView(),
-    );
+    return const _HomeClienteView();
   }
 }
 
@@ -34,14 +35,71 @@ class _HomeClienteView extends StatefulWidget {
 }
 
 class _HomeClienteViewState extends State<_HomeClienteView> {
-  static const String _origen = 'Ciudad de México · MEX';
-  static const String _destino = 'Cancún · CUN';
+  String _origen = '';
+  String _destino = '';
+
+  List<Vuelo> _vuelosResultados = [];
+  bool _buscando = false;
 
   bool _soloIda = true;
-  DateTime _fechaSalida = DateTime(2026, 11, 18);
+  DateTime _fechaSalida = DateTime.now();
   int _adultos = 1;
   int _ninos = 0;
   int _bebes = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _cargarRutas());
+  }
+
+  List<String> get _aeropuertos {
+    final controller = context.read<HomeClienteController>();
+    final opciones = <String>{};
+    for (final vuelo in controller.vuelos) {
+      for (final ubicacion in [vuelo.origen, vuelo.destino]) {
+        final ciudad = ubicacion['ciudad']?.toString().trim() ?? '';
+        final codigo = ubicacion['codigo']?.toString().trim() ?? '';
+        final nombre = [
+          if (ciudad.isNotEmpty) ciudad,
+          if (codigo.isNotEmpty) codigo,
+        ].join(' · ');
+        if (nombre.isNotEmpty) opciones.add(nombre);
+      }
+    }
+    return opciones.toList()..sort();
+  }
+
+  String _nombreUbicacion(Map<String, dynamic> ubicacion) {
+    final ciudad = ubicacion['ciudad']?.toString().trim() ?? '';
+    final codigo = ubicacion['codigo']?.toString().trim() ?? '';
+    return [
+      if (ciudad.isNotEmpty) ciudad,
+      if (codigo.isNotEmpty) codigo,
+    ].join(' · ');
+  }
+
+  Future<void> _cargarRutas() async {
+    final controller = context.read<HomeClienteController>();
+    await controller.obtenerVuelos();
+    if (!mounted) return;
+
+    final vuelosDisponibles = controller.vuelos.where(
+      (vuelo) =>
+          vuelo.origen.isNotEmpty &&
+          vuelo.destino.isNotEmpty &&
+          vuelo.estado.toLowerCase() != 'cancelado',
+    );
+    if (vuelosDisponibles.isNotEmpty) {
+      final vuelo = vuelosDisponibles.first;
+      setState(() {
+        _origen = _nombreUbicacion(vuelo.origen);
+        _destino = _nombreUbicacion(vuelo.destino);
+      });
+    } else if (controller.error != null) {
+      _mostrarSnack(controller.error!);
+    }
+  }
 
   String get _resumenPasajeros {
     final partes = <String>[];
@@ -81,18 +139,91 @@ class _HomeClienteViewState extends State<_HomeClienteView> {
       ..showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
-  void _buscarVuelos() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const FlightResultsScreen()),
+  Future<String?> _elegirOrigen() async {
+    if (_aeropuertos.isEmpty) {
+      _mostrarSnack('No hay rutas disponibles para seleccionar.');
+      return null;
+    }
+    return showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => ListView(
+        shrinkWrap: true,
+        children: _aeropuertos
+            .map(
+              (o) => ListTile(
+                title: Text(o),
+                onTap: () => Navigator.pop(sheetContext, o),
+              ),
+            )
+            .toList(),
+      ),
     );
+  }
+
+  Future<String?> _elegirDestino() async {
+    final opciones = _aeropuertos.where((opcion) => opcion != _origen).toList();
+    if (opciones.isEmpty) {
+      _mostrarSnack('No hay destinos disponibles para esta ruta.');
+      return null;
+    }
+    return showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => ListView(
+        shrinkWrap: true,
+        children: opciones
+            .map(
+              (o) => ListTile(
+                title: Text(o),
+                onTap: () => Navigator.pop(sheetContext, o),
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+
+  void _buscarVuelos() async {
+    if (_origen.isEmpty || _destino.isEmpty) {
+      _mostrarSnack('Selecciona un origen y un destino.');
+      return;
+    }
+    setState(() => _buscando = true);
+    final controller = context.read<HomeClienteController>();
+    await controller.obtenerVuelos();
+    if (controller.error != null) {
+      if (!mounted) return;
+      setState(() => _buscando = false);
+      _mostrarSnack(controller.error!);
+      return;
+    }
+    final resultados = controller.vuelos
+        .where(
+          (v) =>
+              (v.origen['codigo']?.toString() ?? '').toUpperCase() ==
+                  _origen.split(' · ').last.trim().toUpperCase() &&
+              (v.destino['codigo']?.toString() ?? '').toUpperCase() ==
+                  _destino.split(' · ').last.trim().toUpperCase() &&
+              !v.fechaSalida.isBefore(_fechaSalida) &&
+              v.estado.toLowerCase() != 'cancelado',
+        )
+        .toList();
+    if (!mounted) return;
+    setState(() {
+      _vuelosResultados = resultados;
+      _buscando = false;
+    });
+    if (resultados.isEmpty) {
+      _mostrarSnack('No hay vuelos disponibles para los criterios elegidos.');
+    }
   }
 
   Future<void> _seleccionarFecha() async {
     final fecha = await showDatePicker(
       context: context,
-      initialDate: _fechaSalida,
-      firstDate: DateTime(2026, 1, 1),
+      initialDate: _fechaSalida.isBefore(DateTime.now())
+          ? DateTime.now()
+          : _fechaSalida,
+      firstDate: DateTime.now(),
       lastDate: DateTime(2027, 12, 31),
       helpText: 'Selecciona la fecha de salida',
       cancelText: 'Cancelar',
@@ -208,8 +339,7 @@ class _HomeClienteViewState extends State<_HomeClienteView> {
 
   @override
   Widget build(BuildContext context) {
-    final nombre =
-        context.watch<HomeClienteController>().usuarioNombre ?? 'Valeria';
+    final nombre = context.watch<HomeClienteController>().usuarioNombre ?? '';
 
     return Scaffold(
       backgroundColor: LightColors.background,
@@ -230,14 +360,51 @@ class _HomeClienteViewState extends State<_HomeClienteView> {
                 soloIda: _soloIda,
                 onTipoViajeChanged: (soloIda) =>
                     setState(() => _soloIda = soloIda),
-                origen: _origen,
-                destino: _destino,
+                origen: _origen.isEmpty ? 'Selecciona origen' : _origen,
+                destino: _destino.isEmpty ? 'Selecciona destino' : _destino,
                 fechaSalida: _formatearFecha(_fechaSalida),
                 pasajeros: _resumenPasajeros,
                 onFechaTap: _seleccionarFecha,
                 onPasajerosTap: _seleccionarPasajeros,
                 onBuscar: _buscarVuelos,
+                onOrigenTap: () async {
+                  final origen = await _elegirOrigen();
+                  if (origen != null) setState(() => _origen = origen);
+                },
+                onDestinoTap: () async {
+                  final destino = await _elegirDestino();
+                  if (destino != null) setState(() => _destino = destino);
+                },
               ),
+              if (_buscando) ...[
+                const SizedBox(height: 20),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              ] else if (_vuelosResultados.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                for (final v in _vuelosResultados)
+                  VueloCard(
+                    numeroVuelo: v.numeroVuelo,
+                    origen: v.origen['codigo']?.toString() ?? '',
+                    destino: v.destino['codigo']?.toString() ?? '',
+                    fecha: _formatearFecha(v.fechaSalida),
+                    hora: v.horaEmbarque,
+                    estado: v.estado,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => FlightDetailScreen(
+                          vuelo: v,
+                          adultos: _adultos,
+                          ninos: _ninos,
+                          bebes: _bebes,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
               const SizedBox(height: 20),
               _InspirationHeader(
                 onVerDestinos: () =>
@@ -263,7 +430,9 @@ class _HomeClienteViewState extends State<_HomeClienteView> {
           } else if (index == 2) {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const EstadisticasPersonalesScreen()),
+              MaterialPageRoute(
+                builder: (_) => const EstadisticasPersonalesScreen(),
+              ),
             );
           } else if (index == 3) {
             Navigator.push(
@@ -354,6 +523,8 @@ class _FlightSearchCard extends StatelessWidget {
     required this.onFechaTap,
     required this.onPasajerosTap,
     required this.onBuscar,
+    this.onOrigenTap,
+    this.onDestinoTap,
   });
 
   final bool soloIda;
@@ -365,6 +536,8 @@ class _FlightSearchCard extends StatelessWidget {
   final VoidCallback onFechaTap;
   final VoidCallback onPasajerosTap;
   final VoidCallback onBuscar;
+  final VoidCallback? onOrigenTap;
+  final VoidCallback? onDestinoTap;
 
   @override
   Widget build(BuildContext context) {
@@ -385,6 +558,7 @@ class _FlightSearchCard extends StatelessWidget {
             icon: 'plane_takeoff',
             value: origen,
             labelWeight: FontWeight.w500,
+            onTap: onOrigenTap,
           ),
           const SizedBox(height: 12),
           _SearchField(
@@ -392,6 +566,7 @@ class _FlightSearchCard extends StatelessWidget {
             icon: 'plane_landing',
             value: destino,
             labelWeight: FontWeight.w500,
+            onTap: onDestinoTap,
           ),
           const SizedBox(height: 16),
           Row(
@@ -514,12 +689,14 @@ class _SearchField extends StatelessWidget {
     required this.icon,
     required this.value,
     this.labelWeight = FontWeight.w400,
+    this.onTap,
   });
 
   final String label;
   final String icon;
   final String value;
   final FontWeight labelWeight;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -536,31 +713,35 @@ class _SearchField extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Container(
-          constraints: const BoxConstraints(minHeight: 54),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: LightColors.surface,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              FigmaAsset(icon, size: 19),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: LightColors.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w400,
-                    height: 1.28,
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 54),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: LightColors.surface,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                FigmaAsset(icon, size: 19),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: LightColors.text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w400,
+                      height: 1.28,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],

@@ -1,5 +1,6 @@
 import 'package:aerolinea/dao/i_pago_dao.dart';
 import 'package:aerolinea/dao/pago_dao_impl.dart';
+
 import '../models/pago.dart';
 
 /// Servicio de negocio para la entidad Pago.
@@ -9,8 +10,12 @@ class PagoService {
 
   PagoService({IPagoDao? dao}) : dao = dao ?? PagoDaoImpl();
 
-  Future<void> insertarPago(Pago pago) async {
-    await dao.insertar(pago);
+  Future<String> insertarPago(Pago pago) async {
+    return dao.insertar(pago);
+  }
+
+  Future<String> confirmarPago(Pago pago) {
+    return dao.confirmarPago(pago);
   }
 
   Future<void> actualizarPago(String id, Pago pago) async {

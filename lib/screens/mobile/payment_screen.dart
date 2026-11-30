@@ -15,21 +15,27 @@ class PaymentScreen extends StatefulWidget {
   const PaymentScreen({
     super.key,
     this.seat = '12A',
+    this.passenger = 'Pasajero',
     this.flightNumber = 'AE 204',
     this.route = 'MEX → CUN',
     this.date = '18 nov 2026',
     this.basePrice = '\$2,150',
     this.taxes = '\$700',
     this.totalPrice = '\$2,850',
+    this.reservacionId,
+    this.bookingCode,
   });
 
   final String seat;
+  final String passenger;
   final String flightNumber;
   final String route;
   final String date;
   final String basePrice;
   final String taxes;
   final String totalPrice;
+  final String? reservacionId;
+  final String? bookingCode;
 
   @override
   State<PaymentScreen> createState() => _PaymentScreenState();
@@ -50,6 +56,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
             route: widget.route,
             date: widget.date,
             totalPrice: widget.totalPrice,
+            reservacionId: widget.reservacionId,
+            bookingCode: widget.bookingCode ?? 'A7K9Q2',
           ),
         ),
       ).then((_) {
@@ -65,6 +73,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
             route: widget.route,
             date: widget.date,
             totalPrice: widget.totalPrice,
+            reservacionId: widget.reservacionId,
+            bookingCode: widget.bookingCode ?? 'A7K9Q2',
           ),
         ),
       ).then((_) {
@@ -80,6 +90,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
             route: widget.route,
             date: widget.date,
             totalPrice: widget.totalPrice,
+            reservacionId: widget.reservacionId,
+            bookingCode: widget.bookingCode ?? 'A7K9Q2',
           ),
         ),
       ).then((_) {
@@ -91,9 +103,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   void _openPolicies() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const CancellationPoliciesScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const CancellationPoliciesScreen()),
     );
   }
 
@@ -104,10 +114,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
         builder: (_) => PaymentProcessingScreen(
           methodName: 'Tarjeta de prueba · Visa 4242',
           seat: widget.seat,
+          passenger: widget.passenger,
           flightNumber: widget.flightNumber,
           route: widget.route,
           date: widget.date,
           totalPrice: widget.totalPrice,
+          bookingCode: widget.bookingCode ?? 'A7K9Q2',
+          reservacionId: widget.reservacionId,
+          method: _selectedMethod,
         ),
       ),
     );
@@ -121,7 +135,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       onBack: () => Navigator.pop(context),
       children: [
         const SimulationNotice(
-          badge: 'MODO DEMOSTRACIÓN',
+          badge: 'PAGO DE PRUEBA',
           message: 'No se realizarán cargos reales.',
         ),
         const SizedBox(height: 20),
@@ -130,7 +144,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
         PaymentFlightCard(
           route: widget.route,
           total: '${widget.totalPrice} MXN',
-          details: '${widget.date} · ${widget.flightNumber} · Asiento ${widget.seat}',
+          details:
+              '${widget.date} · ${widget.flightNumber} · ${widget.passenger} · '
+              'Asiento ${widget.seat}',
         ),
         const SizedBox(height: 20),
         const Text(
@@ -171,17 +187,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
         const Row(
           children: [
             Expanded(
-              child: DemoInputField(
-                label: 'Vencimiento',
-                value: '12/28',
-              ),
+              child: DemoInputField(label: 'Vencimiento', value: '12/28'),
             ),
             SizedBox(width: 12),
             Expanded(
-              child: DemoInputField(
-                label: 'CVV',
-                value: '•••',
-              ),
+              child: DemoInputField(label: 'CVV', value: '•••'),
             ),
           ],
         ),

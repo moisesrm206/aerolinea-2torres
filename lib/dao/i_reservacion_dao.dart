@@ -2,7 +2,17 @@ import '../models/reservacion.dart';
 
 /// Interfaz DAO para la entidad Reservacion.
 abstract class IReservacionDao {
-  Future<void> insertar(Reservacion reservacion);
+  Future<String> insertar(Reservacion reservacion);
+  Future<String> crearPendienteConAsientos(
+    Reservacion reservacion,
+    List<String> asientos,
+  );
+  Future<void> rechazarYLiberarAsientos(String id);
+  Future<void> cambiarAsiento({
+    required String id,
+    required String usuarioId,
+    required String asiento,
+  });
   Future<void> actualizar(String id, Reservacion reservacion);
   Future<void> eliminar(String id);
   Future<Reservacion?> obtenerPorId(String id);

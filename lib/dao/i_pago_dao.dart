@@ -2,7 +2,8 @@ import '../models/pago.dart';
 
 /// Interfaz DAO para la entidad Pago.
 abstract class IPagoDao {
-  Future<void> insertar(Pago pago);
+  Future<String> insertar(Pago pago);
+  Future<String> confirmarPago(Pago pago);
   Future<void> actualizar(String id, Pago pago);
   Future<void> eliminar(String id);
   Future<Pago?> obtenerPorId(String id);

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../controllers/home_cliente_controller.dart';
+import '../../models/reservacion.dart';
+import '../../models/vuelo.dart';
 import '../../styles/light/light_colors.dart';
 import '../../widgets/figma_asset.dart';
 import 'check_in_screen.dart';
@@ -21,6 +25,65 @@ class MisVuelosScreen extends StatefulWidget {
 
 class _MisVuelosScreenState extends State<MisVuelosScreen> {
   int _tabIndex = 0; // 0: Próximos, 1: Historial
+
+  Vuelo? _vuelo;
+  Reservacion? _reservacion;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarDatos();
+  }
+
+  Future<void> _cargarDatos() async {
+    final controller = context.read<HomeClienteController>();
+    await controller.obtenerVuelos();
+    await controller.obtenerReservaciones();
+    if (!mounted) return;
+    _actualizarVueloYReservacion();
+  }
+
+  void _actualizarVueloYReservacion() {
+    final controller = context.read<HomeClienteController>();
+    final proximos = controller.vuelos
+        .where((v) => v.estado.toLowerCase() != 'cancelado')
+        .where((v) => v.fechaSalida.isAfter(DateTime.now()))
+        .toList()
+      ..sort((a, b) => a.fechaSalida.compareTo(b.fechaSalida));
+    _vuelo = proximos.isNotEmpty ? proximos.first : null;
+    _reservacion = controller.reservaciones.isNotEmpty
+        ? controller.reservaciones.first
+        : null;
+  }
+
+  String _formatearFecha(DateTime fecha) {
+    const meses = [
+      'ene',
+      'feb',
+      'mar',
+      'abr',
+      'may',
+      'jun',
+      'jul',
+      'ago',
+      'sep',
+      'oct',
+      'nov',
+      'dic',
+    ];
+    return '${fecha.day} ${meses[fecha.month - 1]} ${fecha.year}';
+  }
+
+  String _sumarMinutos(String hora, int minutos) {
+    final partes = hora.split(':');
+    if (partes.length < 2) return hora;
+    final totalMin = (int.tryParse(partes[0]) ?? 0) * 60 +
+        (int.tryParse(partes[1]) ?? 0) +
+        minutos;
+    final horas = (totalMin ~/ 60).toString().padLeft(2, '0');
+    final mins = (totalMin % 60).toString().padLeft(2, '0');
+    return '$horas:$mins';
+  }
 
   void _onBottomNav(int index) {
     if (index == 1) return;
@@ -44,6 +107,11 @@ class _MisVuelosScreenState extends State<MisVuelosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final String fechaVuelo =
+        _vuelo != null ? _formatearFecha(_vuelo!.fechaSalida) : '';
+    final String numeroVuelo = _vuelo?.numeroVuelo ?? '';
+    final String codigoReserva = _reservacion?.codigoReserva ?? '';
+
     return Scaffold(
       backgroundColor: LightColors.background,
       body: SafeArea(
@@ -207,11 +275,11 @@ class _MisVuelosScreenState extends State<MisVuelosScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Row(
-                            children: const [
+                            children: [
                               Expanded(
                                 child: Text(
-                                  '18 nov 2026 · AE 204',
-                                  style: TextStyle(
+                                  '$fechaVuelo · $numeroVuelo',
+                                  style: const TextStyle(
                                     color: LightColors.text,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
@@ -220,8 +288,8 @@ class _MisVuelosScreenState extends State<MisVuelosScreen> {
                                 ),
                               ),
                               Text(
-                                'A7K9Q2',
-                                style: TextStyle(
+                                codigoReserva,
+                                style: const TextStyle(
                                   color: LightColors.primary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -339,7 +407,38 @@ class _MisVuelosScreenState extends State<MisVuelosScreen> {
                             onTap: () {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(builder: (_) => const CheckInScreen()),
+                                MaterialPageRoute(
+                                  builder: (_) => CheckInScreen(
+                                    passenger: _reservacion?.pasajeroNombre ??
+                                        'Valeria Morales',
+                                    seat: (_reservacion?.asiento ?? '')
+                                            .isNotEmpty
+                                            ? _reservacion!.asiento
+                                            : '12A',
+                                    flightNumber: _vuelo?.numeroVuelo ?? '',
+                                    route:
+                                        '${_vuelo?.origen['codigo'] ?? 'MEX'} → ${_vuelo?.destino['codigo'] ?? 'CUN'}',
+                                    date: _vuelo != null
+                                        ? _formatearFecha(_vuelo!.fechaSalida)
+                                        : '',
+                                    reservacionId: _reservacion?.idReservacion,
+                                    idVuelo: _vuelo?.idVuelo,
+                                    departureTime: _vuelo?.horaEmbarque,
+                                    arrivalTime: _vuelo != null
+                                        ? _sumarMinutos(
+                                            _vuelo!.horaEmbarque,
+                                            _vuelo!.duracionMin,
+                                          )
+                                        : null,
+                                    terminal: _vuelo != null ? '2' : null,
+                                    gate: _vuelo?.puerta,
+                                    boardingTime: _vuelo != null
+                                        ? _sumarMinutos(_vuelo!.horaEmbarque, -2400)
+                                        : null,
+                                    gateCloses: _vuelo?.cierrePuerta,
+                                    reservationCode: _reservacion?.codigoReserva,
+                                  ),
+                                ),
                               );
                             },
                             child: Row(
@@ -366,7 +465,25 @@ class _MisVuelosScreenState extends State<MisVuelosScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => const PaseDeAbordarScreen(),
+                                  builder: (_) => PaseDeAbordarScreen(
+                                     passenger: _reservacion?.pasajeroNombre ?? 'Valeria Morales',
+                                     flightNumber: _vuelo?.numeroVuelo ?? '',
+                                     date: _vuelo != null ? _formatearFecha(_vuelo!.fechaSalida) : '',
+                                     bookingCode: _reservacion?.codigoReserva ?? '',
+                                     originCode: (_vuelo?.origen['codigo'] ?? 'MEX').toString(),
+                                     originCity: (_vuelo?.origen['ciudad'] ?? 'Ciudad de México').toString(),
+                                     destinationCode: (_vuelo?.destino['codigo'] ?? 'CUN').toString(),
+                                     destinationCity: (_vuelo?.destino['ciudad'] ?? 'Cancún').toString(),
+                                     departureTime: _vuelo?.horaEmbarque ?? '',
+                                     arrivalTime: _vuelo != null ? _sumarMinutos(_vuelo!.horaEmbarque, _vuelo!.duracionMin) : '',
+                                     duration: _vuelo != null ? '${_vuelo!.duracionMin ~/ 60} h ${_vuelo!.duracionMin % 60} min' : '',
+                                     terminal: '2',
+                                     gate: _vuelo?.puerta ?? '',
+                                     seat: _reservacion?.asiento ?? '12A',
+                                     group: _reservacion?.zonaAsiento ?? '',
+                                     boardingTime: _vuelo != null ? _sumarMinutos(_vuelo!.horaEmbarque, -2400) : '',
+                                     gateCloseTime: _vuelo?.cierrePuerta ?? '',
+                                   ),
                                 ),
                               );
                             },
@@ -572,3 +689,4 @@ class _PastFlightItem extends StatelessWidget {
     );
   }
 }
+

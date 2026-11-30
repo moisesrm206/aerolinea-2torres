@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../controllers/home_cliente_controller.dart';
 import '../../styles/light/light_colors.dart';
 import '../../widgets/figma_asset.dart';
 import 'payment_declined_screen.dart';
@@ -14,23 +16,30 @@ class PaymentProcessingScreen extends StatefulWidget {
     super.key,
     this.methodName = 'Tarjeta de prueba · Visa 4242',
     this.seat = '12A',
+    this.passenger = 'Pasajero',
     this.flightNumber = 'AE 204',
     this.route = 'MEX → CUN',
     this.date = '18 nov 2026',
     this.totalPrice = '\$2,850',
     this.bookingCode = 'A7K9Q2',
+    this.reservacionId,
+    this.method = PaymentMethod.card,
   });
 
   final String methodName;
   final String seat;
+  final String passenger;
   final String flightNumber;
   final String route;
   final String date;
   final String totalPrice;
   final String bookingCode;
+  final String? reservacionId;
+  final PaymentMethod method;
 
   @override
-  State<PaymentProcessingScreen> createState() => _PaymentProcessingScreenState();
+  State<PaymentProcessingScreen> createState() =>
+      _PaymentProcessingScreenState();
 }
 
 class _PaymentProcessingScreenState extends State<PaymentProcessingScreen>
@@ -52,16 +61,66 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen>
     super.dispose();
   }
 
-  void _onApproved() {
+  Future<void> _onApproved() async {
+    final controller = context.read<HomeClienteController>();
+    final metodo = switch (widget.method) {
+      PaymentMethod.card => 'Tarjeta',
+      PaymentMethod.cash => 'Efectivo',
+      PaymentMethod.transfer => 'Transferencia',
+      PaymentMethod.paypal => 'PayPal',
+    };
+    final registrado = await controller.registrarPago(
+      idReservacion: widget.reservacionId ?? '',
+      metodo: metodo,
+      monto:
+          double.tryParse(
+            widget.totalPrice.replaceAll(RegExp(r'[^0-9.]'), ''),
+          ) ??
+          0,
+    );
+    if (!mounted) return;
+    if (!registrado) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            controller.error ?? 'No se pudo registrar el pago de prueba.',
+          ),
+        ),
+      );
+      return;
+    }
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => const ReservationConfirmedScreen(),
+        builder: (_) => ReservationConfirmedScreen(
+          passenger: widget.passenger,
+          seat: widget.seat,
+          flightNumber: widget.flightNumber,
+          route: widget.route,
+          date: widget.date,
+          reservationCode: widget.bookingCode,
+          totalPagado: widget.totalPrice,
+        ),
       ),
     );
   }
 
-  void _onDeclined() {
+  Future<void> _onDeclined() async {
+    final controller = context.read<HomeClienteController>();
+    final liberada = await controller.rechazarPagoDePrueba(
+      widget.reservacionId ?? '',
+    );
+    if (!mounted) return;
+    if (!liberada) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            controller.error ?? 'No se pudo liberar la reservación.',
+          ),
+        ),
+      );
+      return;
+    }
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -85,7 +144,7 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen>
       onBack: () => Navigator.pop(context),
       children: [
         const SimulationNotice(
-          badge: 'PROCESAMIENTO SIMULADO',
+          badge: 'PAGO DE PRUEBA',
           message: 'No se está realizando ninguna operación bancaria.',
         ),
         const SizedBox(height: 24),
@@ -191,11 +250,29 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PriceRow('Vuelo', '${widget.flightNumber} · ${widget.route}', labelSize: 14, valueSize: 14, valueWeight: FontWeight.w600),
+              PriceRow(
+                'Vuelo',
+                '${widget.flightNumber} · ${widget.route}',
+                labelSize: 14,
+                valueSize: 14,
+                valueWeight: FontWeight.w600,
+              ),
               const SizedBox(height: 10),
-              PriceRow('Salida y asiento', '${widget.date} · ${widget.seat}', labelSize: 14, valueSize: 14, valueWeight: FontWeight.w600),
+              PriceRow(
+                'Salida y asiento',
+                '${widget.date} · ${widget.seat}',
+                labelSize: 14,
+                valueSize: 14,
+                valueWeight: FontWeight.w600,
+              ),
               const SizedBox(height: 10),
-              PriceRow('Importe', '${widget.totalPrice} MXN', labelSize: 17, valueSize: 17, valueWeight: FontWeight.w700),
+              PriceRow(
+                'Importe',
+                '${widget.totalPrice} MXN',
+                labelSize: 17,
+                valueSize: 17,
+                valueWeight: FontWeight.w700,
+              ),
             ],
           ),
         ),
@@ -204,7 +281,7 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Control de simulación',
+              'Resultado de pago de prueba',
               style: TextStyle(
                 color: LightColors.text,
                 fontSize: 16,
@@ -214,7 +291,7 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen>
             ),
             const SizedBox(height: 4),
             const Text(
-              'Elige un resultado para representar el escenario.',
+              'Elige un resultado para comprobar el flujo.',
               style: TextStyle(
                 color: LightColors.muted,
                 fontSize: 12,
@@ -223,12 +300,12 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen>
             ),
             const SizedBox(height: 14),
             PrimaryActionButton(
-              label: 'Simular pago aprobado',
+              label: 'Marcar pago de prueba aprobado',
               onPressed: _onApproved,
             ),
             const SizedBox(height: 10),
             PrimaryActionButton(
-              label: 'Simular pago rechazado',
+              label: 'Marcar pago de prueba rechazado',
               background: LightColors.dangerBackground,
               foreground: LightColors.dangerText,
               onPressed: _onDeclined,

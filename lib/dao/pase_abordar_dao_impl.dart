@@ -5,7 +5,7 @@ import 'i_pase_abordar_dao.dart';
 /// Implementación de [IPaseAbordarDao] usando Firebase Firestore.
 class PaseAbordarDaoImpl implements IPaseAbordarDao {
   final CollectionReference<Map<String, dynamic>> _coleccion =
-      FirebaseFirestore.instance.collection('pases_abordar');
+      FirebaseFirestore.instance.collection('PASES_ABORDAR');
 
   @override
   Future<void> insertar(PaseAbordar pase) async {

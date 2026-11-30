@@ -5,7 +5,7 @@ import 'i_usuario_dao.dart';
 /// Implementación de [IUsuarioDao] usando Firebase Firestore.
 class UsuarioDaoImpl implements IUsuarioDao {
   final CollectionReference<Map<String, dynamic>> _coleccion =
-      FirebaseFirestore.instance.collection('usuarios');
+      FirebaseFirestore.instance.collection('USUARIOS');
 
   @override
   Future<void> insertar(Usuario usuario) async {

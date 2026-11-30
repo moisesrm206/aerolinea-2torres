@@ -5,7 +5,7 @@ import 'i_vuelo_dao.dart';
 /// Implementación de [IVueloDao] usando Firebase Firestore.
 class VueloDaoImpl implements IVueloDao {
   final CollectionReference<Map<String, dynamic>> _coleccion =
-      FirebaseFirestore.instance.collection('vuelos');
+      FirebaseFirestore.instance.collection('VUELOS');
 
   @override
   Future<void> insertar(Vuelo vuelo) async {

@@ -4,6 +4,9 @@ import 'package:aerolinea/styles/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../home_cliente_screen.dart';
+import '../mis_vuelos_screen.dart';
+
 /// Grid de acciones rápidas del home del cliente.
 class QuickActionsGrid extends StatelessWidget {
   const QuickActionsGrid({super.key});
@@ -16,22 +19,28 @@ class QuickActionsGrid extends StatelessWidget {
       _Accion(
         icon: Icons.flight,
         label: 'Reservar vuelo',
-        onTap: () => controller.reservarVuelo(),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeClienteScreen()),
+        ),
       ),
       _Accion(
         icon: Icons.login,
         label: 'Check-in',
-        onTap: () => controller.hacerCheckIn(),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MisVuelosScreen()),
+        ),
       ),
       _Accion(
         icon: Icons.event,
         label: 'Mis reservaciones',
-        onTap: () => controller.verMisReservas(),
+        onTap: controller.verMisReservas,
       ),
       _Accion(
         icon: Icons.qr_code,
         label: 'Pase de abordar',
-        onTap: () => controller.verPaseAbordar(),
+        onTap: controller.verPaseAbordar,
       ),
       _Accion(icon: Icons.luggage, label: 'Equipaje', onTap: () {}),
       _Accion(icon: Icons.person, label: 'Perfil', onTap: () {}),

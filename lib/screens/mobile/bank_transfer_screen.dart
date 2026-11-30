@@ -21,6 +21,8 @@ class BankTransferScreen extends StatelessWidget {
     this.bank = 'Banco de prueba',
     this.beneficiary = 'Aera · Entorno demo',
     this.concept = 'A7K9Q2',
+    this.reservacionId,
+    this.bookingCode,
   });
 
   final String seat;
@@ -32,6 +34,8 @@ class BankTransferScreen extends StatelessWidget {
   final String bank;
   final String beneficiary;
   final String concept;
+  final String? reservacionId;
+  final String? bookingCode;
 
   void _copyBankData(BuildContext context) {
     Clipboard.setData(ClipboardData(
@@ -64,6 +68,8 @@ class BankTransferScreen extends StatelessWidget {
           route: route,
           date: date,
           totalPrice: totalPrice,
+          reservacionId: reservacionId,
+          bookingCode: bookingCode ?? 'A7K9Q2',
         ),
       ),
     );

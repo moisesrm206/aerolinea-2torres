@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../controllers/home_cliente_controller.dart';
+import '../../controllers/login_controller.dart';
 import '../../styles/app_text_styles.dart';
 import '../../widgets/figma_asset.dart';
 import '../mobile/home_cliente_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -14,6 +18,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final LoginController _loginController = LoginController();
   bool _rememberSession = true;
   bool _passwordVisible = false;
 
@@ -21,10 +26,50 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _loginController.dispose();
     super.dispose();
   }
 
-  void _continue() {
+  Future<void> _iniciarSesion() async {
+    final correo = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (correo.isEmpty || password.trim().isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Completa tu correo electrónico y contraseña para continuar.',
+            ),
+          ),
+        );
+      return;
+    }
+
+    await _loginController.iniciarSesion(correo: correo, password: password);
+
+    if (!mounted) return;
+    final error = _loginController.error;
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+
+    final usuario = _loginController.usuario;
+    if (usuario == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo cargar el perfil del usuario.'),
+          ),
+        );
+      return;
+    }
+
+    context.read<HomeClienteController>().setUsuario(usuario);
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const HomeClienteScreen()),
@@ -137,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 20),
               _FieldLabel(
-                label: 'Usuario o correo electrónico',
+                label: 'Correo electrónico',
                 child: TextField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -204,7 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
               SizedBox(
                 height: 54,
                 child: FilledButton.icon(
-                  onPressed: _continue,
+                  onPressed: _iniciarSesion,
                   icon: const FigmaAsset(
                     'arrow_right.svg',
                     size: 19,
@@ -226,19 +271,16 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 20),
               Center(
-                child: RichText(
-                  text: const TextSpan(
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                    );
+                  },
+                  child: const Text(
+                    '¿Es tu primera vez? Crea una cuenta',
                     style: TextStyle(fontSize: 14, color: Color(0xFF587267)),
-                    children: [
-                      TextSpan(text: '¿Es tu primera vez?  '),
-                      TextSpan(
-                        text: 'Crea una cuenta',
-                        style: TextStyle(
-                          color: Color(0xFF16654E),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
