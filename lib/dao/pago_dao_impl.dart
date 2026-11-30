@@ -28,7 +28,7 @@ class PagoDaoImpl implements IPagoDao {
 
     final firestore = FirebaseFirestore.instance;
     final reservaRef = firestore
-        .collection('reservaciones')
+        .collection('RESERVACIONES')
         .doc(pago.idReservacion);
     final pagoRef = _coleccion.doc();
 

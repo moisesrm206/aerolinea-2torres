@@ -178,3 +178,18 @@ flutter format .
 
 
 
+# Pendiente por cambiar
+Datos estaticos a tomar los datos con los dao, models, services o otras cosas
+Se requiere que las sig. vistas tengan los respectivos cambios, actualmente tienen cosas como nombre, pasaporte correo de forma estatca en la clase de la vista.
+- CheckInCompletado
+- CheckInScreen
+- Confirar cancelacion
+- datos fiscales
+- detalle reserva cancelada
+- factura emitida
+- inscripcion aera club
+- pase abordar
+- passenger details
+- payment declined screen
+- reservation confirmed
+- seat selection

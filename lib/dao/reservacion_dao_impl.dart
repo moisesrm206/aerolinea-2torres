@@ -101,7 +101,7 @@ class ReservacionDaoImpl implements IReservacionDao {
       if (vueloId.isEmpty) {
         throw StateError('La reservación no tiene un vuelo asociado.');
       }
-      final vueloRef = firestore.collection('vuelos').doc(vueloId);
+      final vueloRef = firestore.collection('VUELOS').doc(vueloId);
       final vueloSnapshot = await transaction.get(vueloRef);
       if (!vueloSnapshot.exists) {
         throw StateError('No se encontró el vuelo de la reservación.');
@@ -169,7 +169,7 @@ class ReservacionDaoImpl implements IReservacionDao {
       if (vueloId.isEmpty) {
         throw StateError('La reservación no tiene un vuelo asociado.');
       }
-      final vueloRef = firestore.collection('vuelos').doc(vueloId);
+      final vueloRef = firestore.collection('VUELOS').doc(vueloId);
       final vueloSnapshot = await transaction.get(vueloRef);
       if (!vueloSnapshot.exists) {
         throw StateError('No se encontró el vuelo de la reservación.');

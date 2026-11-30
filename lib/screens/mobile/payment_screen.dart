@@ -50,8 +50,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   void _onMethodSelected(PaymentMethod method, ReservacionResumen r) {
     setState(() => _selectedMethod = method);
-    final total = _dinero(r.total);
-
     Widget? destino;
     if (method == PaymentMethod.cash) {
       destino = CashPaymentScreen(reservacionId: r.id);

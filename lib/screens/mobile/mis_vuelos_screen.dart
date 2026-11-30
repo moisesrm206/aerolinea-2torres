@@ -1,19 +1,44 @@
+import 'package:aerolinea/services/mis_vuelos_service.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
-import '../../controllers/home_cliente_controller.dart';
-import '../../models/reservacion.dart';
-import '../../models/vuelo.dart';
+
 import '../../styles/light/light_colors.dart';
 import '../../widgets/figma_asset.dart';
-import 'check_in_screen.dart';
+import 'check_in_loader.dart';
 import 'detalle_reserva_cancelada_screen.dart';
-import 'home_cliente_screen.dart';
 import 'estadisticas_personales_screen.dart';
+import 'home_cliente_screen.dart';
 import 'mi_perfil_screen.dart';
 import 'pase_de_abordar_screen.dart';
 import 'widgets/app_bottom_navigation.dart';
 import 'widgets/flight_flow_widgets.dart';
+
+const _meses = [
+  'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+  'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+];
+
+String _fecha(DateTime? d) =>
+    d == null ? '' : '${d.day} ${_meses[d.month - 1]} ${d.year}';
+
+String _duracion(int m) => m <= 0 ? '' : '${m ~/ 60} h ${m % 60} min';
+
+String _dinero(double v) {
+  final entero = v.truncate().toString().replaceAllMapped(
+        RegExp(r'\B(?=(\d{3})+(?!\d))'),
+        (_) => ',',
+      );
+  final dec = v - v.truncate();
+  if (dec == 0) return '\$$entero';
+  return '\$$entero.${(dec * 100).round().toString().padLeft(2, '0')}';
+}
+
+int _cmp(DateTime? a, DateTime? b) {
+  if (a == null && b == null) return 0;
+  if (a == null) return 1;
+  if (b == null) return -1;
+  return a.compareTo(b);
+}
 
 /// Pantalla principal: Mis vuelos (Figma node 4:11411).
 class MisVuelosScreen extends StatefulWidget {
@@ -24,65 +49,36 @@ class MisVuelosScreen extends StatefulWidget {
 }
 
 class _MisVuelosScreenState extends State<MisVuelosScreen> {
+  final _service = MisVuelosService();
+  late Future<List<Viaje>> _futuro;
   int _tabIndex = 0; // 0: Próximos, 1: Historial
-
-  Vuelo? _vuelo;
-  Reservacion? _reservacion;
 
   @override
   void initState() {
     super.initState();
-    _cargarDatos();
+    _futuro = _service.cargar();
   }
 
-  Future<void> _cargarDatos() async {
-    final controller = context.read<HomeClienteController>();
-    await controller.obtenerVuelos();
-    await controller.obtenerReservaciones();
-    if (!mounted) return;
-    _actualizarVueloYReservacion();
+  void _recargar() {
+    setState(() {
+      _futuro = _service.cargar();
+    });
   }
 
-  void _actualizarVueloYReservacion() {
-    final controller = context.read<HomeClienteController>();
-    final proximos = controller.vuelos
-        .where((v) => v.estado.toLowerCase() != 'cancelado')
-        .where((v) => v.fechaSalida.isAfter(DateTime.now()))
-        .toList()
-      ..sort((a, b) => a.fechaSalida.compareTo(b.fechaSalida));
-    _vuelo = proximos.isNotEmpty ? proximos.first : null;
-    _reservacion = controller.reservaciones.isNotEmpty
-        ? controller.reservaciones.first
-        : null;
+  Future<void> _refrescar() async {
+    _recargar();
+    try {
+      await _futuro;
+    } catch (_) {}
   }
 
-  String _formatearFecha(DateTime fecha) {
-    const meses = [
-      'ene',
-      'feb',
-      'mar',
-      'abr',
-      'may',
-      'jun',
-      'jul',
-      'ago',
-      'sep',
-      'oct',
-      'nov',
-      'dic',
-    ];
-    return '${fecha.day} ${meses[fecha.month - 1]} ${fecha.year}';
-  }
-
-  String _sumarMinutos(String hora, int minutos) {
-    final partes = hora.split(':');
-    if (partes.length < 2) return hora;
-    final totalMin = (int.tryParse(partes[0]) ?? 0) * 60 +
-        (int.tryParse(partes[1]) ?? 0) +
-        minutos;
-    final horas = (totalMin ~/ 60).toString().padLeft(2, '0');
-    final mins = (totalMin % 60).toString().padLeft(2, '0');
-    return '$horas:$mins';
+  /// Abre una pantalla y, al volver, recarga la lista.
+  Future<void> _abrir(Widget destino) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => destino),
+    );
+    if (mounted) _recargar();
   }
 
   void _onBottomNav(int index) {
@@ -107,504 +103,657 @@ class _MisVuelosScreenState extends State<MisVuelosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final String fechaVuelo =
-        _vuelo != null ? _formatearFecha(_vuelo!.fechaSalida) : '';
-    final String numeroVuelo = _vuelo?.numeroVuelo ?? '';
-    final String codigoReserva = _reservacion?.codigoReserva ?? '';
-
     return Scaffold(
       backgroundColor: LightColors.background,
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-          children: [
-            // Encabezado
-            SizedBox(
-              height: 66,
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Mis vuelos',
-                          style: TextStyle(
-                            color: LightColors.text,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            height: 1.28,
-                          ),
+        child: FutureBuilder<List<Viaje>>(
+          future: _futuro,
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snap.hasError) {
+              debugPrint('Error en Mis vuelos: ${snap.error}');
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'No se pudieron cargar tus vuelos.',
+                        style: TextStyle(
+                          color: LightColors.text,
+                          fontSize: 15,
                         ),
-                        SizedBox(height: 3),
-                        Text(
-                          'Cada viaje, en un solo lugar',
-                          style: TextStyle(
-                            color: LightColors.muted,
-                            fontSize: 12,
-                            height: 1.28,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          const SnackBar(content: Text('Sin notificaciones nuevas.')),
-                        );
-                    },
-                    child: const FigmaAsset('bell', size: 22, color: LightColors.text),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // Tabs Próximos / Historial
-            Container(
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: LightColors.navBorder)),
-              ),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _tabIndex = 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Próximos · 1',
-                          style: TextStyle(
-                            color: _tabIndex == 0 ? LightColors.primary : LightColors.muted,
-                            fontSize: 15,
-                            fontWeight: _tabIndex == 0 ? FontWeight.w700 : FontWeight.w400,
-                            height: 1.28,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          height: 3,
-                          width: 100,
-                          color: _tabIndex == 0 ? LightColors.accent : Colors.transparent,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 24),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _tabIndex = 1),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Historial · 12',
-                          style: TextStyle(
-                            color: _tabIndex == 1 ? LightColors.primary : LightColors.muted,
-                            fontSize: 15,
-                            fontWeight: _tabIndex == 1 ? FontWeight.w700 : FontWeight.w400,
-                            height: 1.28,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          height: 3,
-                          width: 100,
-                          color: _tabIndex == 1 ? LightColors.accent : Colors.transparent,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Tarjeta de Próximo viaje
-            BorderCard(
-              padding: EdgeInsets.zero,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Imagen de destino con badge
-                    Stack(
-                      children: [
-                        Image.asset(
-                          'lib/assets/figma/cancun.png',
-                          height: 117,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            height: 117,
-                            color: LightColors.accent,
-                          ),
-                        ),
-                        Positioned(
-                          left: 16,
-                          bottom: 16,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: const Text(
-                              'Documentación lista',
-                              style: TextStyle(
-                                color: LightColors.primary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                height: 1.28,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '$fechaVuelo · $numeroVuelo',
-                                  style: const TextStyle(
-                                    color: LightColors.text,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                    height: 1.28,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                codigoReserva,
-                                style: const TextStyle(
-                                  color: LightColors.primary,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.28,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          // Itinerario
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: const [
-                                  Text(
-                                    '10:30',
-                                    style: TextStyle(
-                                      color: LightColors.text,
-                                      fontSize: 23,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.28,
-                                    ),
-                                  ),
-                                  Text(
-                                    'MEX',
-                                    style: TextStyle(
-                                      color: LightColors.text,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.28,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Ciudad de México',
-                                    style: TextStyle(
-                                      color: LightColors.muted,
-                                      fontSize: 11,
-                                      height: 1.28,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Column(
-                                children: [
-                                  const Text(
-                                    '2 h 15 min',
-                                    style: TextStyle(
-                                      color: LightColors.muted,
-                                      fontSize: 11,
-                                      height: 1.28,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    children: [
-                                      Container(width: 24, height: 1, color: LightColors.navBorder),
-                                      const SizedBox(width: 4),
-                                      const FigmaAsset('plane', size: 18),
-                                      const SizedBox(width: 4),
-                                      Container(width: 24, height: 1, color: LightColors.navBorder),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  const Text(
-                                    'Directo',
-                                    style: TextStyle(
-                                      color: LightColors.primary,
-                                      fontSize: 11,
-                                      height: 1.28,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: const [
-                                  Text(
-                                    '13:45',
-                                    style: TextStyle(
-                                      color: LightColors.text,
-                                      fontSize: 23,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.28,
-                                    ),
-                                  ),
-                                  Text(
-                                    'CUN',
-                                    style: TextStyle(
-                                      color: LightColors.text,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.28,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Cancún',
-                                    style: TextStyle(
-                                      color: LightColors.muted,
-                                      fontSize: 11,
-                                      height: 1.28,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          const Divider(height: 1, color: LightColors.navBorder),
-                          const SizedBox(height: 16),
-                          // Pasajero y check-in enlace
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => CheckInScreen(
-                                    passenger: _reservacion?.pasajeroNombre ??
-                                        'Valeria Morales',
-                                    seat: (_reservacion?.asiento ?? '')
-                                            .isNotEmpty
-                                            ? _reservacion!.asiento
-                                            : '12A',
-                                    flightNumber: _vuelo?.numeroVuelo ?? '',
-                                    route:
-                                        '${_vuelo?.origen['codigo'] ?? 'MEX'} → ${_vuelo?.destino['codigo'] ?? 'CUN'}',
-                                    date: _vuelo != null
-                                        ? _formatearFecha(_vuelo!.fechaSalida)
-                                        : '',
-                                    reservacionId: _reservacion?.idReservacion,
-                                    idVuelo: _vuelo?.idVuelo,
-                                    departureTime: _vuelo?.horaEmbarque,
-                                    arrivalTime: _vuelo != null
-                                        ? _sumarMinutos(
-                                            _vuelo!.horaEmbarque,
-                                            _vuelo!.duracionMin,
-                                          )
-                                        : null,
-                                    terminal: _vuelo != null ? '2' : null,
-                                    gate: _vuelo?.puerta,
-                                    boardingTime: _vuelo != null
-                                        ? _sumarMinutos(_vuelo!.horaEmbarque, -2400)
-                                        : null,
-                                    gateCloses: _vuelo?.cierrePuerta,
-                                    reservationCode: _reservacion?.codigoReserva,
-                                  ),
-                                ),
-                              );
-                            },
-                            child: Row(
-                              children: const [
-                                Expanded(
-                                  child: Text(
-                                    'Valeria Morales · Asiento 12A',
-                                    style: TextStyle(
-                                      color: LightColors.muted,
-                                      fontSize: 12,
-                                      height: 1.28,
-                                    ),
-                                  ),
-                                ),
-                                FigmaAsset('arrow_right', size: 18, color: LightColors.muted),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          PrimaryActionButton(
-                            label: 'Ver pase de abordar',
-                            icon: 'scan_line',
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => PaseDeAbordarScreen(
-                                     passenger: _reservacion?.pasajeroNombre ?? 'Valeria Morales',
-                                     flightNumber: _vuelo?.numeroVuelo ?? '',
-                                     date: _vuelo != null ? _formatearFecha(_vuelo!.fechaSalida) : '',
-                                     bookingCode: _reservacion?.codigoReserva ?? '',
-                                     originCode: (_vuelo?.origen['codigo'] ?? 'MEX').toString(),
-                                     originCity: (_vuelo?.origen['ciudad'] ?? 'Ciudad de México').toString(),
-                                     destinationCode: (_vuelo?.destino['codigo'] ?? 'CUN').toString(),
-                                     destinationCity: (_vuelo?.destino['ciudad'] ?? 'Cancún').toString(),
-                                     departureTime: _vuelo?.horaEmbarque ?? '',
-                                     arrivalTime: _vuelo != null ? _sumarMinutos(_vuelo!.horaEmbarque, _vuelo!.duracionMin) : '',
-                                     duration: _vuelo != null ? '${_vuelo!.duracionMin ~/ 60} h ${_vuelo!.duracionMin % 60} min' : '',
-                                     terminal: '2',
-                                     gate: _vuelo?.puerta ?? '',
-                                     seat: _reservacion?.asiento ?? '12A',
-                                     group: _reservacion?.zonaAsiento ?? '',
-                                     boardingTime: _vuelo != null ? _sumarMinutos(_vuelo!.horaEmbarque, -2400) : '',
-                                     gateCloseTime: _vuelo?.cierrePuerta ?? '',
-                                   ),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
                       ),
+                      const SizedBox(height: 16),
+                      PrimaryActionButton(
+                        label: 'Reintentar',
+                        onPressed: _recargar,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+            return _contenido(snap.data ?? const []);
+          },
+        ),
+      ),
+      bottomNavigationBar: AppBottomNavigation(
+        selectedIndex: 1,
+        onSelect: _onBottomNav,
+      ),
+    );
+  }
+
+  Widget _contenido(List<Viaje> todos) {
+    final proximos = todos.where((v) => v.proximo).toList()
+      ..sort((a, b) => _cmp(a.salida, b.salida));
+    final realizados = todos.where((v) => v.realizado).toList()
+      ..sort((a, b) => _cmp(b.salida, a.salida));
+    final cancelados = todos.where((v) => v.cancelado).toList()
+      ..sort((a, b) => _cmp(b.salida, a.salida));
+    final historialCount = realizados.length + cancelados.length;
+
+    return RefreshIndicator(
+      onRefresh: _refrescar,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+        children: [
+          _encabezado(),
+          const SizedBox(height: 10),
+          Container(
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: LightColors.navBorder)),
+            ),
+            child: Row(
+              children: [
+                _tab('Próximos · ${proximos.length}', 0),
+                const SizedBox(width: 24),
+                _tab('Historial · $historialCount', 1),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (_tabIndex == 0)
+            ..._vistaProximos(proximos, realizados)
+          else
+            ..._vistaHistorial(realizados, cancelados),
+        ],
+      ),
+    );
+  }
+
+  Widget _encabezado() {
+    return SizedBox(
+      height: 66,
+      child: Row(
+        children: [
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Mis vuelos',
+                  style: TextStyle(
+                    color: LightColors.text,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    height: 1.28,
+                  ),
+                ),
+                SizedBox(height: 3),
+                Text(
+                  'Cada viaje, en un solo lugar',
+                  style: TextStyle(
+                    color: LightColors.muted,
+                    fontSize: 12,
+                    height: 1.28,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: () {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  const SnackBar(content: Text('Sin notificaciones nuevas.')),
+                );
+            },
+            child: const FigmaAsset('bell', size: 22, color: LightColors.text),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tab(String texto, int index) {
+    final activo = _tabIndex == index;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _tabIndex = index),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            texto,
+            style: TextStyle(
+              color: activo ? LightColors.primary : LightColors.muted,
+              fontSize: 15,
+              fontWeight: activo ? FontWeight.w700 : FontWeight.w400,
+              height: 1.28,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            height: 3,
+            width: 100,
+            color: activo ? LightColors.accent : Colors.transparent,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------
+  // Pestaña "Próximos"
+  // ---------------------------------------------------------------------
+
+  List<Widget> _vistaProximos(List<Viaje> proximos, List<Viaje> realizados) {
+    final recientes = realizados.take(2).toList();
+    return [
+      if (proximos.isEmpty)
+        BorderCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'No tienes viajes próximos.',
+                style: TextStyle(
+                  color: LightColors.text,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  height: 1.28,
+                ),
+              ),
+              const SizedBox(height: 14),
+              PrimaryActionButton(
+                label: 'Buscar vuelos',
+                onPressed: () {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const HomeClienteScreen(),
                     ),
-                  ],
+                  );
+                },
+              ),
+            ],
+          ),
+        )
+      else
+        for (final v in proximos) ...[
+          _tarjetaViaje(v),
+          const SizedBox(height: 16),
+        ],
+      if (recientes.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Tus últimos viajes',
+                style: TextStyle(
+                  color: LightColors.text,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  height: 1.28,
                 ),
               ),
             ),
-            const SizedBox(height: 24),
-
-            // Encabezado de historial
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Tus últimos viajes',
-                    style: TextStyle(
-                      color: LightColors.text,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      height: 1.28,
-                    ),
-                  ),
+            GestureDetector(
+              onTap: () => setState(() => _tabIndex = 1),
+              child: const Text(
+                'Ver historial',
+                style: TextStyle(
+                  color: LightColors.primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  height: 1.28,
                 ),
-                GestureDetector(
-                  onTap: () => setState(() => _tabIndex = 1),
-                  child: const Text(
-                    'Ver historial',
-                    style: TextStyle(
-                      color: LightColors.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      height: 1.28,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        BorderCard(child: Column(children: _itemsRealizados(recientes))),
+      ],
+    ];
+  }
+
+  Widget _tarjetaViaje(Viaje v) {
+    final duracion = _duracion(v.duracionMin);
+    final asiento = v.asiento.isEmpty ? '—' : v.asiento;
+
+    return BorderCard(
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Imagen de destino con estado de la reserva
+            Stack(
+              children: [
+                _imagen(v),
+                Positioned(
+                  left: 16,
+                  bottom: 16,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      v.confirmado
+                          ? 'Reserva confirmada'
+                          : (v.estado.isEmpty ? 'Reserva' : v.estado),
+                      style: const TextStyle(
+                        color: LightColors.primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        height: 1.28,
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-
-            // Tarjeta de viajes realizados
-            BorderCard(
+            Padding(
+              padding: const EdgeInsets.all(18),
               child: Column(
-                children: const [
-                  _PastFlightItem(
-                    city: 'Monterrey',
-                    routeInfo: '24 oct 2026 · MEX → MTY',
-                    price: '\$3,980',
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${_fecha(v.salida)} · ${v.numeroVuelo}',
+                          style: const TextStyle(
+                            color: LightColors.text,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            height: 1.28,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        v.codigo,
+                        style: const TextStyle(
+                          color: LightColors.primary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          height: 1.28,
+                        ),
+                      ),
+                    ],
                   ),
-                  Divider(height: 24, color: LightColors.navBorder),
-                  _PastFlightItem(
-                    city: 'Cancún',
-                    routeInfo: '08 oct 2026 · MEX → CUN',
-                    price: '\$4,120',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
+                  const SizedBox(height: 14),
 
-            // Reserva cancelada
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const DetalleReservaCanceladaScreen(),
-                  ),
-                );
-              },
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: LightColors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: LightColors.borderStrong),
-                ),
-                child: Row(
-                  children: [
-                    const FigmaAsset('x', size: 20, color: LightColors.dangerText),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  // Itinerario
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _Extremo(
+                          hora: v.horaSalida,
+                          codigo: v.origenCodigo,
+                          ciudad: v.origenCiudad,
+                          alineado: CrossAxisAlignment.start,
+                        ),
+                      ),
+                      Column(
                         children: [
                           Text(
-                            'Guadalajara · 22 nov 2026',
-                            style: TextStyle(
-                              color: LightColors.text,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                            duracion,
+                            style: const TextStyle(
+                              color: LightColors.muted,
+                              fontSize: 11,
                               height: 1.28,
                             ),
                           ),
-                          SizedBox(height: 3),
-                          Text(
-                            'B4R8N6 · Cancelada · Ver detalle',
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Container(
+                                width: 16,
+                                height: 1,
+                                color: LightColors.navBorder,
+                              ),
+                              const SizedBox(width: 4),
+                              const FigmaAsset('plane', size: 18),
+                              const SizedBox(width: 4),
+                              Container(
+                                width: 16,
+                                height: 1,
+                                color: LightColors.navBorder,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Directo',
                             style: TextStyle(
-                              color: LightColors.muted,
+                              color: LightColors.primary,
                               fontSize: 11,
                               height: 1.28,
                             ),
                           ),
                         ],
                       ),
+                      Expanded(
+                        child: _Extremo(
+                          hora: v.horaLlegada,
+                          codigo: v.destinoCodigo,
+                          ciudad: v.destinoCiudad,
+                          alineado: CrossAxisAlignment.end,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Divider(height: 1, color: LightColors.navBorder),
+                  const SizedBox(height: 16),
+
+                  // Pasajero y acceso al check-in
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _abrir(
+                      CheckInLoader(reservacionId: v.idReservacion),
                     ),
-                    const FigmaAsset('arrow_right', size: 18, color: LightColors.muted),
-                  ],
-                ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${v.pasajero} · Asiento $asiento',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: LightColors.muted,
+                              fontSize: 12,
+                              height: 1.28,
+                            ),
+                          ),
+                        ),
+                        const Text(
+                          'Check-in',
+                          style: TextStyle(
+                            color: LightColors.primary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            height: 1.28,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const FigmaAsset(
+                          'arrow_right',
+                          size: 18,
+                          color: LightColors.muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  PrimaryActionButton(
+                    label: 'Ver pase de abordar',
+                    icon: 'scan_line',
+                    onPressed: () => _abrir(
+                      PaseDeAbordarScreen(
+                        passenger: v.pasajero,
+                        flightNumber: v.numeroVuelo,
+                        date: _fecha(v.salida),
+                        bookingCode: v.codigo,
+                        originCode: v.origenCodigo,
+                        originCity: v.origenCiudad,
+                        destinationCode: v.destinoCodigo,
+                        destinationCity: v.destinoCiudad,
+                        departureTime: v.horaSalida,
+                        arrivalTime: v.horaLlegada,
+                        duration: duracion,
+                        terminal: v.terminal,
+                        gate: v.puerta,
+                        seat: v.asiento,
+                        group: v.grupo,
+                        boardingTime: v.horaAbordaje,
+                        gateCloseTime: v.cierrePuerta,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: AppBottomNavigation(
-        selectedIndex: 1,
-        onSelect: _onBottomNav,
+    );
+  }
+
+  Widget _imagen(Viaje v) {
+    final respaldo = Container(
+      height: 117,
+      width: double.infinity,
+      color: LightColors.accent,
+    );
+    if (v.destinoCodigo.toUpperCase() != 'CUN') return respaldo;
+    return Image.asset(
+      'lib/assets/figma/cancun.png',
+      height: 117,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => respaldo,
+    );
+  }
+
+  // ---------------------------------------------------------------------
+  // Pestaña "Historial"
+  // ---------------------------------------------------------------------
+
+  List<Widget> _vistaHistorial(List<Viaje> realizados, List<Viaje> cancelados) {
+    if (realizados.isEmpty && cancelados.isEmpty) {
+      return const [
+        Text(
+          'Aún no tienes viajes en tu historial.',
+          style: TextStyle(
+            color: LightColors.muted,
+            fontSize: 13,
+            height: 1.28,
+          ),
+        ),
+      ];
+    }
+    return [
+      if (realizados.isNotEmpty) ...[
+        const Text(
+          'Viajes realizados',
+          style: TextStyle(
+            color: LightColors.text,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            height: 1.28,
+          ),
+        ),
+        const SizedBox(height: 14),
+        BorderCard(child: Column(children: _itemsRealizados(realizados))),
+        const SizedBox(height: 20),
+      ],
+      if (cancelados.isNotEmpty) ...[
+        const Text(
+          'Reservas canceladas',
+          style: TextStyle(
+            color: LightColors.text,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            height: 1.28,
+          ),
+        ),
+        const SizedBox(height: 14),
+        for (final v in cancelados) ...[
+          _CanceladaTile(
+            titulo:
+                '${v.destinoCiudad.isNotEmpty ? v.destinoCiudad : v.destinoCodigo} · ${_fecha(v.salida)}',
+            subtitulo: '${v.codigo} · Cancelada · Ver detalle',
+            // Esta pantalla aún muestra datos fijos: es la siguiente a revisar.
+            onTap: () => _abrir(const DetalleReservaCanceladaScreen()),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    ];
+  }
+
+  List<Widget> _itemsRealizados(List<Viaje> lista) {
+    final out = <Widget>[];
+    for (var i = 0; i < lista.length; i++) {
+      if (i > 0) {
+        out.add(const Divider(height: 24, color: LightColors.navBorder));
+      }
+      final v = lista[i];
+      out.add(
+        _PastFlightItem(
+          city: v.destinoCiudad.isNotEmpty ? v.destinoCiudad : v.destinoCodigo,
+          routeInfo:
+              '${_fecha(v.salida)} · ${v.origenCodigo} → ${v.destinoCodigo}',
+          price: v.total > 0 ? _dinero(v.total) : '',
+        ),
+      );
+    }
+    return out;
+  }
+}
+
+class _Extremo extends StatelessWidget {
+  const _Extremo({
+    required this.hora,
+    required this.codigo,
+    required this.ciudad,
+    required this.alineado,
+  });
+
+  final String hora;
+  final String codigo;
+  final String ciudad;
+  final CrossAxisAlignment alineado;
+
+  @override
+  Widget build(BuildContext context) {
+    final fin = alineado == CrossAxisAlignment.end;
+    return Column(
+      crossAxisAlignment: alineado,
+      children: [
+        Text(
+          hora,
+          style: const TextStyle(
+            color: LightColors.text,
+            fontSize: 23,
+            fontWeight: FontWeight.w700,
+            height: 1.28,
+          ),
+        ),
+        Text(
+          codigo,
+          style: const TextStyle(
+            color: LightColors.text,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            height: 1.28,
+          ),
+        ),
+        Text(
+          ciudad,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: fin ? TextAlign.end : TextAlign.start,
+          style: const TextStyle(
+            color: LightColors.muted,
+            fontSize: 11,
+            height: 1.28,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CanceladaTile extends StatelessWidget {
+  const _CanceladaTile({
+    required this.titulo,
+    required this.subtitulo,
+    required this.onTap,
+  });
+
+  final String titulo;
+  final String subtitulo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: LightColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: LightColors.borderStrong),
+        ),
+        child: Row(
+          children: [
+            const FigmaAsset('x', size: 20, color: LightColors.dangerText),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    style: const TextStyle(
+                      color: LightColors.text,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.28,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitulo,
+                    style: const TextStyle(
+                      color: LightColors.muted,
+                      fontSize: 11,
+                      height: 1.28,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const FigmaAsset(
+              'arrow_right',
+              size: 18,
+              color: LightColors.muted,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -665,15 +814,16 @@ class _PastFlightItem extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              price,
-              style: const TextStyle(
-                color: LightColors.text,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                height: 1.28,
+            if (price.isNotEmpty)
+              Text(
+                price,
+                style: const TextStyle(
+                  color: LightColors.text,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  height: 1.28,
+                ),
               ),
-            ),
             const SizedBox(height: 4),
             const Text(
               'Realizado',
@@ -689,4 +839,3 @@ class _PastFlightItem extends StatelessWidget {
     );
   }
 }
-

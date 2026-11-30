@@ -9,7 +9,7 @@ class FirebaseService {
   FirebaseService({IUsuarioDao? dao}) : dao = dao ?? UsuarioDaoImpl();
 
   final CollectionReference<Map<String, dynamic>> usuarios =
-      FirebaseFirestore.instance.collection('usuarios');
+      FirebaseFirestore.instance.collection('USUARIOS');
 
   Future<void> insertarUsuario(Usuario usuario) async {
     await dao.insertar(usuario);

@@ -65,6 +65,32 @@ class _CheckInScreenState extends State<CheckInScreen> {
     _currentSeat = widget.seat;
   }
 
+  bool _enviando = false;
+
+  String _posicionAsiento(String s) {
+    if (s.isEmpty) return '';
+    final l = s.substring(s.length - 1).toUpperCase();
+    if (l == 'A' || l == 'F') return 'Ventanilla';
+    if (l == 'C' || l == 'D') return 'Pasillo';
+    return 'Centro';
+  }
+
+  String get _horarios {
+    final l1 = [
+      if ((widget.departureTime ?? '').isNotEmpty)
+        'Salida ${widget.departureTime}',
+      if ((widget.boardingTime ?? '').isNotEmpty)
+        'Abordaje ${widget.boardingTime}',
+    ].join(' · ');
+    final l2 = [
+      if ((widget.gateCloses ?? '').isNotEmpty)
+        'Cierre de puerta ${widget.gateCloses}',
+      if ((widget.terminal ?? '').isNotEmpty) 'Terminal ${widget.terminal}',
+      if ((widget.gate ?? '').isNotEmpty) 'Puerta ${widget.gate}',
+    ].join(' · ');
+    return [l1, l2].where((s) => s.isNotEmpty).join('\n');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -171,7 +197,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '$_currentSeat · Ventanilla',
+                        '$_currentSeat · ${_posicionAsiento(_currentSeat)}',
                         style: const TextStyle(
                           color: LightColors.text,
                           fontSize: 15,
@@ -272,9 +298,10 @@ class _CheckInScreenState extends State<CheckInScreen> {
             const SizedBox(height: 16),
 
             // Información de horarios
-            const Text(
-              'Salida 10:30 · Abordaje 09:50\nCierre de puerta 10:10 · Terminal 2 · Puerta 12',
-              style: TextStyle(
+          
+            Text(
+              _horarios,
+              style: const TextStyle(
                 color: LightColors.text,
                 fontSize: 13,
                 height: 1.4,
@@ -284,14 +311,29 @@ class _CheckInScreenState extends State<CheckInScreen> {
 
             // Acciones
             PrimaryActionButton(
-              label: 'Confirmar check-in',
+              label: _enviando ? 'Guardando...' : 'Confirmar check-in',
               onPressed: () async {
+                if (_enviando) return;
+                setState(() => _enviando = true);
                 final controller = context.read<HomeClienteController>();
-                await controller.hacerCheckIn(
-                  reservacionId: widget.reservacionId,
-                  idVuelo: widget.idVuelo,
-                  pasajeroNombre: widget.passenger,
-                );
+                try {
+                  await controller.hacerCheckIn(
+                    reservacionId: widget.reservacionId,
+                    idVuelo: widget.idVuelo,
+                    pasajeroNombre: widget.passenger,
+                  );
+                } catch (e) {
+                  debugPrint('Error en el check-in: $e');
+                  if (mounted) {
+                    setState(() => _enviando = false);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('No se pudo completar el check-in.'),
+                      ),
+                    );
+                  }
+                  return;
+                }
                 if (!mounted) return;
                 Navigator.pushReplacement(
                   context,

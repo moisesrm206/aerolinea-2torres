@@ -152,7 +152,10 @@ class CheckInCompletadoScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   _DataRow(label: 'Asiento · Grupo', value: '$seat · $group'),
                   const SizedBox(height: 10),
-                  _DataRow(label: 'Terminal · Puerta', value: '$terminal · $gate'),
+                  _DataRow(
+                    label: terminal.isEmpty ? 'Puerta' : 'Terminal · Puerta',
+                    value: terminal.isEmpty ? gate : '$terminal · $gate',
+                  ),
                   const SizedBox(height: 10),
                   _DataRow(
                     label: 'Abordaje · Cierre de puerta',
