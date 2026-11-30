@@ -30,7 +30,7 @@ class ReservacionDaoImpl implements IReservacionDao {
   ) async {
     final firestore = FirebaseFirestore.instance;
     final reservaRef = _coleccion.doc();
-    final vueloRef = firestore.collection('vuelos').doc(reservacion.idVuelo);
+    final vueloRef = firestore.collection('VUELOS').doc(reservacion.idVuelo);
     final asientosSolicitados = asientos
         .map((seat) => seat.trim().toUpperCase())
         .toList(growable: false);

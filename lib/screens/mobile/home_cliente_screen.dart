@@ -182,41 +182,56 @@ class _HomeClienteViewState extends State<_HomeClienteView> {
     );
   }
 
-  void _buscarVuelos() async {
-    if (_origen.isEmpty || _destino.isEmpty) {
-      _mostrarSnack('Selecciona un origen y un destino.');
-      return;
-    }
-    setState(() => _buscando = true);
-    final controller = context.read<HomeClienteController>();
-    await controller.obtenerVuelos();
-    if (controller.error != null) {
-      if (!mounted) return;
-      setState(() => _buscando = false);
-      _mostrarSnack(controller.error!);
-      return;
-    }
-    final resultados = controller.vuelos
-        .where(
-          (v) =>
-              (v.origen['codigo']?.toString() ?? '').toUpperCase() ==
-                  _origen.split(' · ').last.trim().toUpperCase() &&
-              (v.destino['codigo']?.toString() ?? '').toUpperCase() ==
-                  _destino.split(' · ').last.trim().toUpperCase() &&
-              !v.fechaSalida.isBefore(_fechaSalida) &&
-              v.estado.toLowerCase() != 'cancelado',
-        )
-        .toList();
-    if (!mounted) return;
-    setState(() {
-      _vuelosResultados = resultados;
-      _buscando = false;
-    });
-    if (resultados.isEmpty) {
-      _mostrarSnack('No hay vuelos disponibles para los criterios elegidos.');
-    }
+DateTime _soloFecha(DateTime d) => DateTime(d.year, d.month, d.day);
+
+Future<void> _buscarVuelos() async {
+  if (_origen.isEmpty || _destino.isEmpty) {
+    _mostrarSnack('Selecciona un origen y un destino.');
+    return;
+  }
+  setState(() => _buscando = true);
+  final controller = context.read<HomeClienteController>();
+  await controller.obtenerVuelos();
+  if (!mounted) return;
+  if (controller.error != null) {
+    setState(() => _buscando = false);
+    _mostrarSnack(controller.error!);
+    return;
   }
 
+  final codOrigen = _origen.split(' · ').last.trim().toUpperCase();
+  final codDestino = _destino.split(' · ').last.trim().toUpperCase();
+  final desde = _soloFecha(_fechaSalida);
+
+  final porRuta = controller.vuelos
+      .where((v) =>
+          (v.origen['codigo']?.toString() ?? '').trim().toUpperCase() ==
+              codOrigen &&
+          (v.destino['codigo']?.toString() ?? '').trim().toUpperCase() ==
+              codDestino)
+      .toList();
+  final porFecha = porRuta.where((v) => !v.fechaSalida.isBefore(desde)).toList();
+  final resultados = porFecha
+      .where((v) => v.estado.toLowerCase() != 'cancelado')
+      .toList()
+    ..sort((a, b) => a.fechaSalida.compareTo(b.fechaSalida));
+
+  debugPrint('Total: ${controller.vuelos.length} | '
+      'ruta $codOrigen→$codDestino: ${porRuta.length} | '
+      'desde $desde: ${porFecha.length} | '
+      'no cancelados: ${resultados.length}');
+  for (final v in porRuta) {
+    debugPrint('  ${v.numeroVuelo} salida=${v.fechaSalida} estado=${v.estado}');
+  }
+
+  setState(() {
+    _vuelosResultados = resultados;
+    _buscando = false;
+  });
+  if (resultados.isEmpty) {
+    _mostrarSnack('No hay vuelos disponibles para los criterios elegidos.');
+  }
+}
   Future<void> _seleccionarFecha() async {
     final fecha = await showDatePicker(
       context: context,

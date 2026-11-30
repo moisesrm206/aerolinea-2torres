@@ -29,6 +29,8 @@ class SeatSelectionScreen extends StatefulWidget {
     this.totalAmount,
   });
 
+  // Los valores por defecto de texto solo se muestran si no hay un vuelo
+  // cargado; con un vuelo real se toman de sus datos.
   final String flightNumber;
   final String route;
   final String date;
@@ -50,18 +52,33 @@ const _seatLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
 const _seatGap = 7.0;
 const _aisleWidth = 25.0;
 
+/// Capacidad usada cuando no se puede leer la aeronave (20 filas de 6).
+const _capacidadPorDefecto = 120;
+
+/// Unifica el formato de asiento: "1A", "01-a" y "01A" pasan a "01A".
+String _normalizarAsiento(String valor) {
+  final limpio = valor.trim().toUpperCase().replaceAll(RegExp(r'[\s\-]'), '');
+  final m = RegExp(r'^(\d{1,2})([A-F])$').firstMatch(limpio);
+  if (m == null) return limpio;
+  return '${m.group(1)!.padLeft(2, '0')}${m.group(2)}';
+}
+
 class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
   late String _selectedSeat;
   late final Future<_SeatData?> _seatDataFuture;
   late final List<PasajeroReservacion> _pasajeros;
+  Vuelo? _vuelo;
   int _pasajeroActual = 0;
   bool _procesandoContinuar = false;
 
   @override
   void initState() {
     super.initState();
+    _vuelo = widget.vuelo;
     _pasajeros = List.of(widget.pasajeros ?? const []);
-    _selectedSeat = _pasajeros.isEmpty ? widget.seat : _pasajeros.first.asiento;
+    _selectedSeat = _normalizarAsiento(
+      _pasajeros.isEmpty ? widget.seat : _pasajeros.first.asiento,
+    );
     _seatDataFuture = _cargarDatosAsientos();
   }
 
@@ -69,23 +86,58 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     final controller = context.read<HomeClienteController>();
     var vuelo = widget.vuelo;
     if (vuelo == null && widget.flightId != null) {
-      vuelo = await controller.obtenerVueloPorId(widget.flightId!);
-      if (vuelo == null) {
+      final encontrado = await controller.obtenerVueloPorId(widget.flightId!);
+      if (encontrado == null) {
         throw StateError('No se encontró el vuelo ${widget.flightId}.');
       }
+      vuelo = encontrado;
+      if (mounted) setState(() => _vuelo = encontrado);
     }
     if (vuelo == null) return null;
 
-    final aeronave = await controller.obtenerAeronavePorId(vuelo.idAeronave);
-    if (aeronave == null) {
-      throw StateError(
-        'No se encontró la aeronave asociada al vuelo ${vuelo.numeroVuelo}.',
-      );
+    Aeronave? aeronave;
+    try {
+      aeronave = await controller.obtenerAeronavePorId(vuelo.idAeronave);
+    } catch (e) {
+      debugPrint('No se pudo leer la aeronave: $e');
     }
-    if (aeronave.capacidadTotal <= 0) {
-      throw StateError('La aeronave no tiene una capacidad válida.');
+
+    final capacidad = (aeronave != null && aeronave.capacidadTotal > 0)
+        ? aeronave.capacidadTotal
+        : _capacidadPorDefecto;
+    return _SeatData(
+      vuelo: vuelo,
+      capacidad: capacidad,
+      modelo: aeronave?.modelo ?? '',
+    );
+  }
+
+  // ---- Datos de cabecera: del vuelo si existe, si no de los parámetros ----
+
+  String get _numeroVuelo {
+    final n = _vuelo?.numeroVuelo ?? '';
+    return n.isNotEmpty ? n : widget.flightNumber;
+  }
+
+  String get _ruta {
+    final v = _vuelo;
+    if (v != null) {
+      final o = v.origen['codigo']?.toString().trim() ?? '';
+      final d = v.destino['codigo']?.toString().trim() ?? '';
+      if (o.isNotEmpty && d.isNotEmpty) return '$o → $d';
     }
-    return _SeatData(vuelo: vuelo, aeronave: aeronave);
+    return widget.route;
+  }
+
+  String get _fecha {
+    final v = _vuelo;
+    if (v == null) return widget.date;
+    const meses = [
+      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+      'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+    ];
+    final f = v.fechaSalida;
+    return '${f.day} ${meses[f.month - 1]} ${f.year}';
   }
 
   String get _seatPosition {
@@ -109,7 +161,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
   Widget build(BuildContext context) {
     return FlowScaffold(
       title: 'Tu lugar en las nubes',
-      subtitle: '${widget.flightNumber} · ${widget.route} · ${widget.date}',
+      subtitle: '$_numeroVuelo · $_ruta · $_fecha',
       onBack: () => Navigator.pop(context),
       children: [
         BookingProgress(
@@ -158,23 +210,23 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
               );
             }
             final occupied = data.vuelo.asientosOcupados
-                .map((seat) => seat.trim().toUpperCase())
+                .map(_normalizarAsiento)
                 .where((seat) => seat.isNotEmpty)
                 .toSet();
             if (_pasajeros.isEmpty && widget.seat.isNotEmpty) {
-              occupied.remove(widget.seat.trim().toUpperCase());
+              occupied.remove(_normalizarAsiento(widget.seat));
             }
             for (var index = 0; index < _pasajeros.length; index++) {
               if (index != _pasajeroActual &&
                   _pasajeros[index].asiento.isNotEmpty) {
-                occupied.add(_pasajeros[index].asiento.toUpperCase());
+                occupied.add(_normalizarAsiento(_pasajeros[index].asiento));
               }
             }
             return _Cabin(
               selectedSeat: _selectedSeat,
               occupiedSeats: occupied,
-              capacity: data.aeronave.capacidadTotal,
-              aircraftModel: data.aeronave.modelo,
+              capacity: data.capacidad,
+              aircraftModel: data.modelo,
               onSeatTap: _seleccionarAsiento,
             );
           },
@@ -312,6 +364,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       }
     }
 
+    // Cambio de asiento de una reservación existente
     if (widget.reservacionId != null) {
       setState(() => _procesandoContinuar = true);
       final controller = context.read<HomeClienteController>();
@@ -335,8 +388,9 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       return;
     }
 
+    // Reservación nueva
     final amount = widget.totalAmount;
-    final vuelo = widget.vuelo;
+    final vuelo = _vuelo;
     if (amount == null || vuelo == null || _pasajeros.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -347,12 +401,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       );
       return;
     }
-    final seats = _pasajeros.isEmpty
-        ? _selectedSeat
-        : _pasajeros.map((passenger) => passenger.asiento).join(', ');
-    final passengers = _pasajeros.isEmpty
-        ? widget.passenger
-        : _pasajeros.map((passenger) => passenger.nombreCompleto).join(', ');
+
     setState(() => _procesandoContinuar = true);
     final controller = context.read<HomeClienteController>();
     final reservacionId = await controller.reservarVuelo(
@@ -371,22 +420,13 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       );
       return;
     }
-    final bookingCode = reservacionId.substring(0, 8).toUpperCase();
-    Navigator.push(
+
+    // Se reemplaza esta pantalla para que "atrás" desde el pago no regrese
+    // aquí y cree una segunda reservación.
+    Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => PaymentScreen(
-          seat: seats,
-          passenger: passengers,
-          flightNumber: widget.flightNumber,
-          route: widget.route,
-          date: widget.date,
-          basePrice: _formatearPrecio(amount),
-          taxes: 'Incluidos',
-          totalPrice: _formatearPrecio(amount),
-          reservacionId: reservacionId,
-          bookingCode: bookingCode,
-        ),
+        builder: (_) => PaymentScreen(reservacionId: reservacionId),
       ),
     );
   }
@@ -407,10 +447,15 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
 }
 
 class _SeatData {
-  const _SeatData({required this.vuelo, required this.aeronave});
+  const _SeatData({
+    required this.vuelo,
+    required this.capacidad,
+    required this.modelo,
+  });
 
   final Vuelo vuelo;
-  final Aeronave aeronave;
+  final int capacidad;
+  final String modelo;
 }
 
 class _PassengerCard extends StatelessWidget {
@@ -447,14 +492,14 @@ class _PassengerCard extends StatelessWidget {
                   passenger,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: LightColors.text,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     height: 1.28,
                   ),
                 ),
-                SizedBox(height: 3),
+                const SizedBox(height: 3),
                 Text(
                   passengerIndex == null || passengerCount == null
                       ? 'Asiento actual'

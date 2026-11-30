@@ -7,6 +7,7 @@ class Equipaje {
   final double pesoExcedente;
   final double cargoExcedente;
   final double cargoAdicional;
+  final String codigoEtiqueta;
   final String estadoRastreo;
 
   Equipaje({
@@ -17,6 +18,7 @@ class Equipaje {
     required this.pesoExcedente,
     required this.cargoExcedente,
     required this.cargoAdicional,
+    required this.codigoEtiqueta,
     required this.estadoRastreo,
   });
 
@@ -29,6 +31,7 @@ class Equipaje {
       pesoExcedente: (map['peso_excedente'] ?? 0).toDouble(),
       cargoExcedente: (map['cargo_excedente'] ?? 0).toDouble(),
       cargoAdicional: (map['cargo_adicional'] ?? 0).toDouble(),
+      codigoEtiqueta: map['codigo_etiqueta'] ?? '',
       estadoRastreo: map['estado_retiro'] ?? '',
     );
   }
@@ -42,6 +45,7 @@ class Equipaje {
       'peso_excedente': pesoExcedente,
       'cargo_excedente': cargoExcedente,
       'cargo_adicional': cargoAdicional,
+      'codigo_etiqueta': codigoEtiqueta,
       'estado_retiro': estadoRastreo,
     };
   }
