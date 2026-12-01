@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../styles/light/light_colors.dart';
+import 'estadisticas_personales_screen.dart';
+import 'home_cliente_screen.dart';
+import 'mi_perfil_screen.dart';
+import 'mis_vuelos_screen.dart';
 import 'widgets/flight_flow_widgets.dart';
 import 'widgets/mobile_scaffold.dart';
 import 'widgets/payment_widgets.dart';
@@ -9,12 +13,12 @@ import 'widgets/payment_widgets.dart';
 class PaymentDeclinedScreen extends StatelessWidget {
   const PaymentDeclinedScreen({
     super.key,
-    this.seat = '12A',
-    this.flightNumber = 'AE 204',
-    this.route = 'MEX → CUN',
-    this.date = '18 nov 2026',
-    this.totalPrice = '\$2,850',
-    this.bookingCode = 'A7K9Q2',
+    this.seat = '',
+    this.flightNumber = '',
+    this.route = '',
+    this.date = '',
+    this.totalPrice = '',
+    this.bookingCode = '',
   });
 
   final String seat;
@@ -28,28 +32,48 @@ class PaymentDeclinedScreen extends StatelessWidget {
     Navigator.popUntil(context, (route) => route.isFirst);
   }
 
+  void _navegarAPestana(BuildContext context, Widget destino) {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => destino),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final lineaSuperior = [
+      bookingCode,
+      flightNumber,
+    ].where((s) => s.isNotEmpty).join(' · ');
+
+    final lineaInferior = [
+      date,
+      route,
+      if (seat.isNotEmpty) 'Asiento $seat',
+    ].where((s) => s.isNotEmpty).join(' · ');
+
     return FlowScaffold(
       title: 'No se aprobó tu pago',
-      subtitle: 'No se realizó ningún cargo',
-      onBack: () => Navigator.pop(context),
+      subtitle: 'Simulación de cobro · No se realizó ningún cargo',
+      onBack: () => _volverAlInicio(context),
       bottomNavIndex: 1,
       onBottomNavSelect: (index) {
         if (index == 0) {
-          Navigator.popUntil(context, (route) => route.isFirst);
-        } else {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              const SnackBar(content: Text('Sección disponible próximamente.')),
-            );
+          _navegarAPestana(context, const HomeClienteScreen());
+        } else if (index == 1) {
+          _navegarAPestana(context, const MisVuelosScreen());
+        } else if (index == 2) {
+          _navegarAPestana(context, const EstadisticasPersonalesScreen());
+        } else if (index == 3) {
+          _navegarAPestana(context, const MiPerfilScreen());
         }
       },
       children: [
         const SimulationNotice(
-          badge: 'PAGO DE PRUEBA RECHAZADO',
-          message: 'No se realizó ningún cargo; los asientos fueron liberados.',
+          badge: 'MODO DEMO · PAGO RECHAZADO',
+          message:
+              'Esta pantalla corresponde al entorno de pruebas. No se realizó ningún cargo y los asientos fueron liberados.',
           backgroundColor: LightColors.warningBackground,
           badgeColor: LightColors.warningText,
           messageColor: LightColors.warningText,
@@ -68,25 +92,32 @@ class PaymentDeclinedScreen extends StatelessWidget {
                   height: 1.4,
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                '$bookingCode · $flightNumber\n$date · $route · Asiento $seat',
-                style: const TextStyle(
-                  color: LightColors.text,
-                  fontSize: 14,
-                  height: 1.4,
+              if (lineaSuperior.isNotEmpty || lineaInferior.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  [
+                    if (lineaSuperior.isNotEmpty) lineaSuperior,
+                    if (lineaInferior.isNotEmpty) lineaInferior,
+                  ].join('\n'),
+                  style: const TextStyle(
+                    color: LightColors.text,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '$totalPrice MXN',
-                style: const TextStyle(
-                  color: LightColors.text,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w700,
-                  height: 1.4,
+              ],
+              if (totalPrice.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '$totalPrice MXN',
+                  style: const TextStyle(
+                    color: LightColors.text,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w700,
+                    height: 1.4,
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 10),
               const Text(
                 'Los asientos volvieron a estar disponibles. Inicia una nueva búsqueda para reservarlos de nuevo.',

@@ -306,14 +306,19 @@ class _FacturacionScreenState extends State<FacturacionScreen> {
   }
 }
 
+
 /// Tarjeta de una reserva lista para facturar.
 class _TarjetaPorFacturar extends StatelessWidget {
   const _TarjetaPorFacturar({required this.viaje});
 
-  final dynamic viaje;
+  final Viaje viaje;
 
   @override
   Widget build(BuildContext context) {
+    final fechaTexto = viaje.salida != null
+        ? '${viaje.salida!.day} ${_mes(viaje.salida!.month)} ${viaje.salida!.year}'
+        : '';
+
     return BorderCard(
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -359,7 +364,7 @@ class _TarjetaPorFacturar extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${viaje.fecha?.toString().split(' ').first ?? viaje.fecha.toString()} · '
+            '${fechaTexto.isNotEmpty ? '$fechaTexto · ' : ''}'
             '${viaje.numeroVuelo} · ${viaje.pasajero}',
             style: const TextStyle(color: LightColors.muted, fontSize: 12),
           ),
@@ -395,9 +400,7 @@ class _TarjetaPorFacturar extends StatelessWidget {
                         '${viaje.origenCodigo.isNotEmpty ? viaje.origenCodigo : ''} → ${viaje.destinoCodigo.isNotEmpty ? viaje.destinoCodigo : ''}',
                     amount: '\$${viaje.total.toStringAsFixed(0)} MXN',
                     flightNumber: viaje.numeroVuelo,
-                    date: viaje.fecha != null
-                        ? '${viaje.fecha.day} ${_mes(viaje.fecha.month)} ${viaje.fecha.year}'
-                        : '',
+                    date: fechaTexto,
                   ),
                 ),
               );
@@ -410,32 +413,25 @@ class _TarjetaPorFacturar extends StatelessWidget {
 
   String _mes(int m) {
     const meses = [
-      'ene',
-      'feb',
-      'mar',
-      'abr',
-      'may',
-      'jun',
-      'jul',
-      'ago',
-      'sep',
-      'oct',
-      'nov',
-      'dic',
+      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+      'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
     ];
     return meses[m - 1];
   }
 }
-
 /// Tarjeta de una factura ya emitida.
 class _TarjetaEmitida extends StatelessWidget {
   const _TarjetaEmitida({required this.viaje, required this.factura});
 
-  final dynamic viaje;
+  final Viaje viaje;
   final Factura? factura;
 
   @override
   Widget build(BuildContext context) {
+    final fechaTexto = viaje.salida != null
+        ? '${viaje.salida!.day} ${_mes(viaje.salida!.month)} ${viaje.salida!.year}'
+        : '';
+
     return BorderCard(
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -516,9 +512,7 @@ class _TarjetaEmitida extends StatelessWidget {
                     route:
                         '${viaje.origenCodigo.isNotEmpty ? viaje.origenCodigo : ''} → ${viaje.destinoCodigo.isNotEmpty ? viaje.destinoCodigo : ''}',
                     flightNumber: viaje.numeroVuelo,
-                    date: viaje.fecha != null
-                        ? '${viaje.fecha.day} ${_mes(viaje.fecha.month)} ${viaje.fecha.year}'
-                        : '',
+                    date: fechaTexto,
                     total:
                         '\$${factura?.total.toStringAsFixed(0) ?? viaje.total.toStringAsFixed(0)} MXN',
                     folio: factura?.folio ?? '',
@@ -539,18 +533,8 @@ class _TarjetaEmitida extends StatelessWidget {
 
   String _mes(int m) {
     const meses = [
-      'ene',
-      'feb',
-      'mar',
-      'abr',
-      'may',
-      'jun',
-      'jul',
-      'ago',
-      'sep',
-      'oct',
-      'nov',
-      'dic',
+      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+      'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
     ];
     return meses[m - 1];
   }

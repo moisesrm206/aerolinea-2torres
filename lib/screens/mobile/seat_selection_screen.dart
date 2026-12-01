@@ -15,11 +15,11 @@ import 'widgets/mobile_scaffold.dart';
 class SeatSelectionScreen extends StatefulWidget {
   const SeatSelectionScreen({
     super.key,
-    this.flightNumber = 'AE 204',
-    this.route = 'MEX → CUN',
-    this.date = '18 nov 2026',
-    this.seat = '12A',
-    this.passenger = 'Valeria Morales',
+    this.flightNumber = '',
+    this.route = '',
+    this.date = '',
+    this.seat = '',
+    this.passenger = '',
     this.reservacionId,
     this.bookingCode,
     this.vuelo,
@@ -29,8 +29,6 @@ class SeatSelectionScreen extends StatefulWidget {
     this.totalAmount,
   });
 
-  // Los valores por defecto de texto solo se muestran si no hay un vuelo
-  // cargado; con un vuelo real se toman de sus datos.
   final String flightNumber;
   final String route;
   final String date;
@@ -112,8 +110,6 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     );
   }
 
-  // ---- Datos de cabecera: del vuelo si existe, si no de los parámetros ----
-
   String get _numeroVuelo {
     final n = _vuelo?.numeroVuelo ?? '';
     return n.isNotEmpty ? n : widget.flightNumber;
@@ -159,9 +155,15 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final subtitulo = [
+      _numeroVuelo,
+      _ruta,
+      _fecha,
+    ].where((s) => s.isNotEmpty).join(' · ');
+
     return FlowScaffold(
       title: 'Tu lugar en las nubes',
-      subtitle: '$_numeroVuelo · $_ruta · $_fecha',
+      subtitle: subtitulo,
       onBack: () => Navigator.pop(context),
       children: [
         BookingProgress(
@@ -172,9 +174,9 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
         ),
         const SizedBox(height: 20),
         _PassengerCard(
-          seat: _selectedSeat,
+          seat: _selectedSeat.isEmpty ? '—' : _selectedSeat,
           passenger: _pasajeros.isEmpty
-              ? widget.passenger
+              ? (widget.passenger.isEmpty ? 'Pasajero' : widget.passenger)
               : _pasajeros[_pasajeroActual].nombreCompleto,
           passengerIndex: _pasajeros.isEmpty ? null : _pasajeroActual + 1,
           passengerCount: _pasajeros.isEmpty ? null : _pasajeros.length,
@@ -213,7 +215,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                 .map(_normalizarAsiento)
                 .where((seat) => seat.isNotEmpty)
                 .toSet();
-            if (_pasajeros.isEmpty && widget.seat.isNotEmpty) {
+            if (widget.reservacionId != null && widget.seat.isNotEmpty) {
               occupied.remove(_normalizarAsiento(widget.seat));
             }
             for (var index = 0; index < _pasajeros.length; index++) {
@@ -240,7 +242,9 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '$_selectedSeat · $_seatPosition',
+                      _selectedSeat.isEmpty
+                          ? _seatPosition
+                          : '$_selectedSeat · $_seatPosition',
                       style: const TextStyle(
                         color: LightColors.text,
                         fontSize: 17,
@@ -250,7 +254,8 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                     ),
                     Text(
                       [
-                        if (widget.fareName != null)
+                        if (widget.fareName != null &&
+                            widget.fareName!.isNotEmpty)
                           _formatearEtiqueta(widget.fareName!),
                         if (_seatZone.isNotEmpty) _seatZone,
                       ].join(' · '),
@@ -364,7 +369,6 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       }
     }
 
-    // Cambio de asiento de una reservación existente
     if (widget.reservacionId != null) {
       setState(() => _procesandoContinuar = true);
       final controller = context.read<HomeClienteController>();
@@ -388,7 +392,6 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       return;
     }
 
-    // Reservación nueva
     final amount = widget.totalAmount;
     final vuelo = _vuelo;
     if (amount == null || vuelo == null || _pasajeros.isEmpty) {
@@ -421,8 +424,6 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       return;
     }
 
-    // Se reemplaza esta pantalla para que "atrás" desde el pago no regrese
-    // aquí y cree una segunda reservación.
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -636,9 +637,6 @@ class _Cabin extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // El frame mide 412 dp: los asientos son de 35 × 38 con pasillos de
-          // 7 dp. En pantallas angostas se reduce el asiento para que la fila
-          // completa quepa sin desbordar.
           const fixedWidth = _seatGap * 6 + _aisleWidth;
           final seatWidth = ((constraints.maxWidth - fixedWidth) / 6).clamp(
             22.0,

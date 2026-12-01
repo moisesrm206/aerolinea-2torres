@@ -1,10 +1,16 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../services/email_service.dart';
 import '../../styles/light/light_colors.dart';
 import '../../widgets/figma_asset.dart';
+import 'check_in_loader.dart';
+import 'estadisticas_personales_screen.dart';
+import 'home_cliente_screen.dart';
+import 'mi_perfil_screen.dart';
+import 'mis_vuelos_screen.dart';
 import 'widgets/flight_flow_widgets.dart';
 import 'widgets/mobile_scaffold.dart';
 
@@ -16,16 +22,16 @@ class ReservationConfirmedScreen extends StatefulWidget {
   const ReservationConfirmedScreen({
     super.key,
     this.reservacionId = '',
-    this.passenger = 'Valeria Morales',
-    this.seat = '12A',
-    this.group = 'Grupo 3',
-    this.flightNumber = 'AE 204',
-    this.route = 'Ciudad de México → Cancún',
-    this.departureTime = '10:30',
-    this.arrivalTime = '13:45',
-    this.date = '18 nov 2026',
-    this.reservationCode = 'A7K9Q2',
-    this.totalPagado = '\$2,850 MXN',
+    this.passenger = '',
+    this.seat = '',
+    this.group = '',
+    this.flightNumber = '',
+    this.route = '',
+    this.departureTime = '',
+    this.arrivalTime = '',
+    this.date = '',
+    this.reservationCode = '',
+    this.totalPagado = '',
   });
 
   final String reservacionId;
@@ -54,6 +60,13 @@ class _ReservationConfirmedScreenState
 
   final _emailService = EmailService();
 
+  String get _qrPayload {
+    final codigo = widget.reservationCode.isNotEmpty
+        ? widget.reservationCode
+        : widget.reservacionId;
+    return 'AERA:$codigo:${widget.reservacionId}:${widget.flightNumber}:${widget.seat}';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -69,7 +82,6 @@ class _ReservationConfirmedScreenState
     await _enviarCorreoConfirmacion();
   }
 
-  /// Envía el correo de confirmación y marca la reservación.
   Future<void> _enviarCorreoConfirmacion() async {
     if (_enviandoCorreo) return;
     final correo = _correoUsuario;
@@ -108,6 +120,7 @@ class _ReservationConfirmedScreenState
   }
 
   void _copyCode(BuildContext context) {
+    if (widget.reservationCode.isEmpty) return;
     Clipboard.setData(ClipboardData(text: widget.reservationCode));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -120,23 +133,46 @@ class _ReservationConfirmedScreenState
     Navigator.popUntil(context, (route) => route.isFirst);
   }
 
+  void _navegarAPestana(BuildContext context, Widget destino) {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => destino),
+      (route) => false,
+    );
+  }
+
+  void _abrirCheckInOPase(BuildContext context) {
+    if (widget.reservacionId.isEmpty) {
+      _navegarAPestana(context, const MisVuelosScreen());
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CheckInLoader(reservacionId: widget.reservacionId),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final correo = _correoUsuario ?? 'correo no disponible';
+    final tieneCodigo = widget.reservationCode.isNotEmpty ||
+        widget.reservacionId.isNotEmpty;
 
     return FlowScaffold(
       title: 'Confirmación',
-      onBack: () => Navigator.pop(context),
+      onBack: () => _goHome(context),
       bottomNavIndex: 1,
       onBottomNavSelect: (index) {
         if (index == 0) {
-          _goHome(context);
-        } else {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              const SnackBar(content: Text('Sección disponible próximamente.')),
-            );
+          _navegarAPestana(context, const HomeClienteScreen());
+        } else if (index == 1) {
+          _navegarAPestana(context, const MisVuelosScreen());
+        } else if (index == 2) {
+          _navegarAPestana(context, const EstadisticasPersonalesScreen());
+        } else if (index == 3) {
+          _navegarAPestana(context, const MiPerfilScreen());
         }
       },
       children: [
@@ -211,7 +247,9 @@ class _ReservationConfirmedScreenState
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            widget.reservationCode,
+                            widget.reservationCode.isEmpty
+                                ? '—'
+                                : widget.reservationCode,
                             style: const TextStyle(
                               color: LightColors.primary,
                               fontSize: 29,
@@ -223,23 +261,52 @@ class _ReservationConfirmedScreenState
                       ],
                     ),
                   ),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _copyCode(context),
-                    child: const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: FigmaAsset('copy', size: 22),
+                  if (widget.reservationCode.isNotEmpty)
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _copyCode(context),
+                      child: const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: FigmaAsset('copy', size: 22),
+                      ),
                     ),
-                  ),
                 ],
               ),
+              if (tieneCodigo) ...[
+                const SizedBox(height: 16),
+                Center(
+                  child: QrImageView(
+                    data: _qrPayload,
+                    version: QrVersions.auto,
+                    size: 140,
+                    eyeStyle: const QrEyeStyle(
+                      eyeShape: QrEyeShape.square,
+                      color: Color(0xFF164C3B),
+                    ),
+                    dataModuleStyle: const QrDataModuleStyle(
+                      dataModuleShape: QrDataModuleShape.square,
+                      color: Color(0xFF164C3B),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Localizador QR de tu reservación',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: LightColors.muted,
+                    fontSize: 11,
+                    height: 1.28,
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               const Divider(height: 1, color: LightColors.navBorder),
               const SizedBox(height: 16),
               PriceRow(
-                'Pasajera',
-                widget.passenger,
+                'Pasajero',
+                widget.passenger.isEmpty ? '—' : widget.passenger,
                 labelSize: 14,
                 valueSize: 14,
                 valueWeight: FontWeight.w600,
@@ -247,7 +314,7 @@ class _ReservationConfirmedScreenState
               const SizedBox(height: 16),
               PriceRow(
                 'Asiento',
-                widget.seat,
+                widget.seat.isEmpty ? '—' : widget.seat,
                 labelSize: 14,
                 valueSize: 14,
                 valueWeight: FontWeight.w600,
@@ -255,7 +322,9 @@ class _ReservationConfirmedScreenState
               const SizedBox(height: 16),
               PriceRow(
                 'Total pagado',
-                widget.totalPagado,
+                widget.totalPagado.isEmpty
+                    ? '—'
+                    : '${widget.totalPagado} MXN',
                 labelSize: 14,
                 valueSize: 14,
                 valueWeight: FontWeight.w600,
@@ -286,7 +355,7 @@ class _ReservationConfirmedScreenState
                         : _correoEnviado
                         ? 'Tu itinerario ya está en tu correo'
                         : 'Tu itinerario se enviará a tu correo',
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: LightColors.text,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -296,7 +365,7 @@ class _ReservationConfirmedScreenState
                   const SizedBox(height: 4),
                   Text(
                     correo,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: LightColors.muted,
                       fontSize: 12,
                       height: 1.28,
@@ -306,8 +375,8 @@ class _ReservationConfirmedScreenState
                     const SizedBox(height: 6),
                     Text(
                       _errorCorreo!,
-                      style: TextStyle(
-                        color: const Color(0xFFA83042),
+                      style: const TextStyle(
+                        color: Color(0xFFA83042),
                         fontSize: 11,
                         height: 1.28,
                       ),
@@ -320,19 +389,27 @@ class _ReservationConfirmedScreenState
         ),
         const SizedBox(height: 20),
         PrimaryActionButton(
+          label: 'Check-in y pase de abordar QR',
+          icon: 'scan_line',
+          onPressed: () => _abrirCheckInOPase(context),
+        ),
+        const SizedBox(height: 10),
+        PrimaryActionButton(
           label: 'Ver mi reserva',
-          onPressed: () => _goHome(context),
+          background: LightColors.navIndicator,
+          foreground: LightColors.primary,
+          onPressed: () => _navegarAPestana(context, const MisVuelosScreen()),
         ),
         const SizedBox(height: 10),
         PrimaryActionButton(
           label: 'Volver al inicio',
-          background: LightColors.navIndicator,
-          foreground: LightColors.primary,
+          background: LightColors.surface,
+          foreground: LightColors.text,
           onPressed: () => _goHome(context),
         ),
         const SizedBox(height: 10),
         const Text(
-          'Documentación disponible el 17 nov a las 10:30.',
+          'Puedes consultar tu pase electrónico con código QR en Mis vuelos.',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: LightColors.muted,
